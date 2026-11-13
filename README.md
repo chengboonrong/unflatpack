@@ -40,6 +40,22 @@ Only the key for the chosen provider is needed; the server refuses to start with
 
 Add a person by adding a `name:code` pair; remove the pair to revoke them. Restart the server after editing. The server log shows who made each guide and its token use.
 
+## Cost
+
+Each guide is one AI call, paid from the API key in `.env.local`. The upload page tells makers that the site owner pays, with the figure below for the model they picked.
+
+| Model | List price (per 1M tokens in / out) | Measured: 2-page cabinet manual | Cost per guide |
+|---|---|---|---|
+| `claude-opus-5-5` (default) | $4 / $20 | 6.7K in, 5.5K–6.3K out | about **$0.14–0.15** |
+| `claude-sonnet-5-5` | $2 / $10 | 6.7K in, 8.3K out | about **$0.10** |
+| `gpt-6-astra` | $10 / $50 | not measured yet | estimate: $0.35 or more |
+
+- Measured 2026-11-13 at the prices then listed by Anthropic and OpenAI; check their pricing pages before relying on them.
+- Cost grows with pages: each photo adds input tokens and each step adds output (thinking is billed as output). A 12-page manual costs several times a 2-page one.
+- The `gpt-6-astra` figure assumes the same token counts as Claude; photos sent at original size may use more input tokens. The first real run will tell.
+- The server log prints each guide's token use (`in … out …`), so you can work out real costs from it.
+- Requests the server turns away itself (wrong access code, unlisted model, unreadable photos) never reach the AI and cost nothing. For requests a safety check declines, see Anthropic's [how refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
+
 ## The service
 
 - `lib/convert.mjs`: the access-code check and the one AI call (Claude or OpenAI, structured JSON). `npm test` checks the OpenAI path against a fake server.
