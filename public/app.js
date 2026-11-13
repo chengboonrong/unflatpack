@@ -76,6 +76,7 @@
     $("[data-cost]").textContent = t("cost", COST[model]);
     $("[data-model]").replaceChildren(...models.map((m, i) => new Option(m + (i ? "" : t("dflt")), m, false, m === model)));
     thumbs();
+    $("[data-busy]").replaceChildren(); // re-say "busy" in the new language
     state();
   }
 
@@ -86,11 +87,12 @@
     $("[data-file]").disabled = busy;
     $("[data-model]").disabled = busy;
     $("[data-busy]").hidden = !busy;
-    if (busy) {
-      const s = Math.floor((Date.now() - started) / 1000);
-      $("[data-busy]").innerHTML = "";
-      $("[data-busy]").append(t("busy"), Object.assign(document.createElement("span"), { className: "d", textContent: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` }));
-    }
+    // The status line is announced once; only the clock ticks, hidden from screen readers so it isn't read out every second.
+    const b = $("[data-busy]");
+    if (!busy) return b.replaceChildren();
+    if (!b.firstChild) b.append(t("busy"), Object.assign(document.createElement("span"), { className: "d", ariaHidden: "true" }));
+    const s = Math.floor((Date.now() - started) / 1000);
+    b.lastChild.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }
 
   function thumbs() {
@@ -228,7 +230,7 @@
   function showResult(scroll) {
     $("[data-preview]").srcdoc = html;
     $("[data-result]").hidden = false;
-    if (scroll) $("[data-result]").focus({ preventScroll: true }), $("[data-result]").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (scroll) $("[data-result]").focus({ preventScroll: true }), $("[data-result]").scrollIntoView({ block: "start" });
   }
 
   $("[data-lang]").onclick = () => { lang = lang === "zh" ? "en" : "zh"; keep("mg-lang", lang); paint(); for (const p of document.querySelectorAll("[data-err]")) if (!p.hidden) p.hidden = true; };
@@ -309,7 +311,7 @@
     err("make"); err("photos");
     thumbs();
     state();
-    scrollTo({ top: 0, behavior: "smooth" });
+    scrollTo({ top: 0 });
   };
 
   $("[data-code]").value = code;
