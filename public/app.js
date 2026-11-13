@@ -15,7 +15,7 @@
       busy: "正在读说明书…",
       r: "你的教程", download: "下载教程", again: "重新开始",
       rp: "下载的是一个 HTML 文件，手机和电脑都能直接打开，也可以放到你的网站上分享给买家。",
-      privacy: "只上传你有权分享的说明书。照片会发送给 Anthropic 的 Claude 来生成教程，本站不保存照片。",
+      privacy: () => `只上传你有权分享的说明书。照片会发送给${{ claude: " Anthropic 的 Claude ", openai: " OpenAI 的 GPT " }[ai] || " AI 服务"}来生成教程，本站不保存照片。`,
       e_code: "访问码不对，请检查后再试。", e_photos: "照片没能读取，请重新选择。", e_many: "最多 12 张照片，多出的没有加入。",
       e_bad: "有照片无法读取，已跳过。请用 JPG 或 PNG 照片。", e_busy: "服务现在太忙，请过几分钟再试。",
       e_declined: "这些照片没能处理。请换几张清楚的说明书照片再试。", e_not_manual: "这些照片看起来不像组装说明书。",
@@ -34,7 +34,7 @@
       busy: "Reading the manual…",
       r: "Your guide", download: "Download guide", again: "Start over",
       rp: "The download is a single HTML file. It opens on any phone or computer, and you can put it on your website for your buyers.",
-      privacy: "Only upload manuals you have the right to share. Photos are sent to Anthropic's Claude to make the guide; this site doesn't keep them.",
+      privacy: () => `Only upload manuals you have the right to share. Photos are sent to ${{ claude: "Anthropic's Claude", openai: "OpenAI's GPT" }[ai] || "an AI service"} to make the guide; this site doesn't keep them.`,
       e_code: "That access code didn't work. Check it and try again.", e_photos: "The photos couldn't be read. Choose them again.",
       e_many: "Up to 12 photos; the extra ones weren't added.", e_bad: "Some photos couldn't be read and were skipped. Use JPG or PNG photos.",
       e_busy: "The service is busy. Try again in a few minutes.", e_declined: "These photos couldn't be processed. Try clearer photos of the manual.",
@@ -47,6 +47,7 @@
   const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} };
   let lang = keep("mg-lang") || (/^zh/i.test(navigator.language) ? "zh" : "en");
   let code = keep("mg-code") || "";
+  let ai = ""; // which AI the server uses, named in the privacy line
   let codeOk = false, busy = false, html = "", title = "", started = 0, timer = 0;
   const photos = [];
   const t = (k, ...a) => { const s = I18N[lang][k]; return typeof s === "function" ? s(...a) : s; };
@@ -303,6 +304,7 @@
 
   $("[data-code]").value = code;
   paint();
+  fetch("/api/ai").then((r) => r.json()).then((j) => { ai = j.ai; paint(); }, () => {});
   restore();
   if (code) api({ code }).then(() => { codeOk = true; state(); }, (x) => { if (x.message === "code") { keep("mg-code", null); } });
 })();

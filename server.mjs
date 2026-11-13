@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 process.loadEnvFile(join(here, ".env.local"));
-const { handle } = await import("./lib/convert.mjs");
+const { handle, PROVIDER } = await import("./lib/convert.mjs");
 
 const ROOT = join(here, "public");
 const PORT = Number(process.env.PORT) || 4318;
@@ -34,10 +34,11 @@ createServer(async (req, res) => {
     if (!res.headersSent) send(res, 400, '{"error":"bad"}');
     else res.destroy();
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`http://127.0.0.1:${PORT}/`));
+}).listen(PORT, "127.0.0.1", () => console.log(`http://127.0.0.1:${PORT}/ · AI: ${PROVIDER}`));
 
 async function route(req, res) {
   const url = new URL(req.url, "http://localhost");
+  if (url.pathname === "/api/ai") return send(res, 200, JSON.stringify({ ai: PROVIDER }));
   if (url.pathname === "/api/convert") {
     if (req.method !== "POST") return send(res, 405, '{"error":"method"}');
     let size = 0;

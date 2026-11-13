@@ -18,8 +18,9 @@ Turn photos of a paper assembly manual into a step-by-step guide in Chinese and 
 
 ## Capabilities and Constraints
 - Access is by code only (owner, 2026-11-10: "not anyone"). Codes live server-side in `ACCESS_CODES` as `name:code` pairs.
-- The Anthropic API key stays server-side in `.env.local` (never in the browser, logs or git).
-- One Claude call per guide (structured JSON: parts, steps, tips, warnings, notes, a box per drawing); the browser crops the drawings from its own copies of the photos.
+- The AI keys (Anthropic, and OpenAI when used) stay server-side in `.env.local` (never in the browser, logs or git).
+- Two AI providers: Claude by default, OpenAI by setting `AI_PROVIDER=openai` (owner, 2026-11-13). The privacy line names the one in use.
+- One AI call per guide (structured JSON: parts, steps, tips, warnings, notes, a box per drawing); the browser crops the drawings from its own copies of the photos.
 - Bilingual zh/en throughout: the site and every guide (owner, 2026-11-10).
 - Measured: 2 photos took 49–63 s and about 6.7K input / 5.4–6.3K output tokens.
 

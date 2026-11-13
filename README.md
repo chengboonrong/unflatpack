@@ -26,16 +26,20 @@ npm run dev        # http://127.0.0.1:4318/
 `.env.local` (not in git, chmod 600) holds:
 
 ```
-ANTHROPIC_API_KEY=...
 ACCESS_CODES=owner:ABCDE-FGHIJ,friend:KLMNP-QRSTU
+AI_PROVIDER=claude            # or openai; claude when left out
+ANTHROPIC_API_KEY=...         # for claude
+OPENAI_API_KEY=...            # for openai
 ```
+
+Only the key for the chosen provider is needed; the server refuses to start without it. Claude uses `claude-opus-5-5`, OpenAI uses `gpt-6-astra` with photos sent at their original size so the drawing boxes match. The upload page names whichever provider is set in its privacy line.
 
 Add a person by adding a `name:code` pair; remove the pair to revoke them. Restart the server after editing. The server log shows who made each guide and its token use.
 
 ## The service
 
-- `lib/convert.mjs`: the access-code check and the one Claude call (structured JSON).
-- `server.mjs`: local server for `public/` and `POST /api/convert`, bound to 127.0.0.1.
+- `lib/convert.mjs`: the access-code check and the one AI call (Claude or OpenAI, structured JSON). `npm test` checks the OpenAI path against a fake server.
+- `server.mjs`: local server for `public/`, `POST /api/convert` and `GET /api/ai` (which provider is set), bound to 127.0.0.1.
 - `public/index.html`, `app.js`, `site.css`: the upload page; resizes photos, calls the API, crops the drawings, builds the guide.
 - `public/guide.html`: the guide viewer and template; the downloaded guide is this file with the data filled in.
 - `public/example/cabinet.html`: a guide this service made from two phone photos of the drawer-cabinet manual.
