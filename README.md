@@ -2,6 +2,20 @@
 
 Turns photos of a paper assembly manual into a step-by-step phone guide (Chinese + English). An animated isometric tutorial for a six-drawer cabinet is included as a demo.
 
+## Demo
+
+<p align="center"><img src="docs/media/demo-walkthrough.gif" width="300" alt="The drawer-cabinet demo playing all 12 steps, each an isometric animation of the parts going together"></p>
+
+All 12 steps of the drawer-cabinet demo on a phone (50 s). Full-resolution video: [`docs/media/demo-walkthrough.mp4`](docs/media/demo-walkthrough.mp4).
+
+| Step 1: rails onto the side panels | Step 6: casters | Step 9: drawer front | Step 12: finished |
+|---|---|---|---|
+| <img src="docs/media/demo-step-01.png" width="200" alt="Step 1"> | <img src="docs/media/demo-step-06.png" width="200" alt="Step 6"> | <img src="docs/media/demo-step-09.png" width="200" alt="Step 9"> | <img src="docs/media/demo-step-12.png" width="200" alt="Step 12"> |
+
+| Dark theme | Upload page | A guide the service made |
+|---|---|---|
+| <img src="docs/media/demo-dark-step-12.png" width="200" alt="Step 12 in the dark theme"> | <img src="docs/media/upload-page-en.png" width="200" alt="The upload page in English"> | <img src="docs/media/example-guide.png" width="200" alt="Step 1 of the guide made from two photos of the manual"> |
+
 ## Run it
 
 ```sh
