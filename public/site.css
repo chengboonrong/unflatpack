@@ -30,6 +30,11 @@ body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.7 -apple-sys
 .pair{margin:0}
 .pair-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .field{flex:1 1 200px;min-width:0;height:52px;padding:0 20px;border:2px solid var(--ink);border-radius:26px;background:var(--ground);color:var(--ink);font:inherit;font-size:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;caret-color:var(--ink)}
+.pick{display:grid;gap:6px;max-width:360px;margin:14px 0 4px;font-size:15px;font-weight:700}
+.pick .field{width:100%;padding-right:52px;font-size:16px;letter-spacing:0;text-transform:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.pick .field:disabled{border-color:var(--line);color:var(--line);cursor:default}
+.sel{position:relative;display:block}
+.sel .ico{position:absolute;right:20px;top:50%;width:20px;height:20px;translate:0 -50%;pointer-events:none}
 .field::placeholder{color:var(--sub);letter-spacing:0;text-transform:none;font-weight:400}
 .ok{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-weight:700}
 .link{margin-left:4px;padding:10px 4px;border:0;background:none;color:var(--ink);font:inherit;font-weight:400;text-decoration:underline;text-underline-offset:3px;cursor:pointer}

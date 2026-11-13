@@ -12,12 +12,12 @@
       s2: "拍下说明书的每一页", s2p: "把纸摊平，整页拍进去，光线要亮。最多 12\u00a0张。", add: "添加照片",
       remove: (n) => `删除第 ${n} 张`, page: (n) => `第 ${n} 张`,
       s3: "生成教程", s3p: "生成一次需要几分钟，期间请不要关掉这个页面。", make: "生成教程",
-      busy: "正在读说明书…",
+      busy: "正在读说明书…", model: "模型", dflt: "（默认）",
       r: "你的教程", download: "下载教程", again: "重新开始",
       rp: "下载的是一个 HTML 文件，手机和电脑都能直接打开，也可以放到你的网站上分享给买家。",
       privacy: () => `只上传你有权分享的说明书。照片会发送给${{ claude: " Anthropic 的 Claude ", openai: " OpenAI 的 GPT " }[ai] || " AI 服务"}来生成教程，本站不保存照片。`,
       e_code: "访问码不对，请检查后再试。", e_photos: "照片没能读取，请重新选择。", e_many: "最多 12 张照片，多出的没有加入。",
-      e_bad: "有照片无法读取，已跳过。请用 JPG 或 PNG 照片。", e_busy: "服务现在太忙，请过几分钟再试。",
+      e_bad: "有照片无法读取，已跳过。请用 JPG 或 PNG 照片。", e_busy: "服务现在太忙，请过几分钟再试。", e_model: "这个模型现在不能用了，已换回默认模型，请再试一次。",
       e_declined: "这些照片没能处理。请换几张清楚的说明书照片再试。", e_not_manual: "这些照片看起来不像组装说明书。",
       e_server: "服务暂时不可用，请联系给你访问码的人。", e_failed: "出了点问题，没能生成教程。请再试一次。",
     },
@@ -31,13 +31,13 @@
       s2: "Photograph every page", s2p: "Lay each page flat, fit the whole page in, and use good light. Up to 12\u00a0photos.", add: "Add photos",
       remove: (n) => `Remove photo ${n}`, page: (n) => `Photo ${n}`,
       s3: "Make the guide", s3p: "It takes a few minutes. Keep this page open until it's done.", make: "Make guide",
-      busy: "Reading the manual…",
+      busy: "Reading the manual…", model: "Model", dflt: " (default)",
       r: "Your guide", download: "Download guide", again: "Start over",
       rp: "The download is a single HTML file. It opens on any phone or computer, and you can put it on your website for your buyers.",
       privacy: () => `Only upload manuals you have the right to share. Photos are sent to ${{ claude: "Anthropic's Claude", openai: "OpenAI's GPT" }[ai] || "an AI service"} to make the guide; this site doesn't keep them.`,
       e_code: "That access code didn't work. Check it and try again.", e_photos: "The photos couldn't be read. Choose them again.",
       e_many: "Up to 12 photos; the extra ones weren't added.", e_bad: "Some photos couldn't be read and were skipped. Use JPG or PNG photos.",
-      e_busy: "The service is busy. Try again in a few minutes.", e_declined: "These photos couldn't be processed. Try clearer photos of the manual.",
+      e_busy: "The service is busy. Try again in a few minutes.", e_model: "That model isn't available any more; the default is selected now. Try again.", e_declined: "These photos couldn't be processed. Try clearer photos of the manual.",
       e_not_manual: "These photos don't look like an assembly manual.", e_server: "The service isn't available right now. Contact whoever gave you the code.",
       e_failed: "Something went wrong and no guide was made. Try again.",
     },
@@ -48,6 +48,7 @@
   let lang = keep("mg-lang") || (/^zh/i.test(navigator.language) ? "zh" : "en");
   let code = keep("mg-code") || "";
   let ai = ""; // which AI the server uses, named in the privacy line
+  let models = [], model = keep("mg-model") || ""; // the models the server allows; the first is its default
   let codeOk = false, busy = false, html = "", title = "", started = 0, timer = 0;
   const photos = [];
   const t = (k, ...a) => { const s = I18N[lang][k]; return typeof s === "function" ? s(...a) : s; };
@@ -67,6 +68,8 @@
     $("[data-lang]").textContent = t("other");
     $("[data-lang]").lang = lang === "zh" ? "en" : "zh-Hans";
     $("[data-code]").placeholder = "ABCDE-FGHIJ";
+    $("[data-modelpick]").hidden = models.length < 2;
+    $("[data-model]").replaceChildren(...models.map((m, i) => new Option(m + (i ? "" : t("dflt")), m, false, m === model)));
     thumbs();
     state();
   }
@@ -76,6 +79,7 @@
     $("[data-codeok]").hidden = !codeOk;
     $("[data-make]").disabled = busy || !codeOk || !photos.length;
     $("[data-file]").disabled = busy;
+    $("[data-model]").disabled = busy;
     $("[data-busy]").hidden = !busy;
     if (busy) {
       const s = Math.floor((Date.now() - started) / 1000);
@@ -261,7 +265,7 @@
     timer = setInterval(state, 1000);
     try {
       const shots = await Promise.all(photos.map(async (p) => ({ width: p.w, height: p.h, data: await b64(p.blob) })));
-      const { guide } = await api({ code, photos: shots });
+      const { guide } = await api({ code, photos: shots, model: model || undefined });
       if (!guide?.is_manual || !guide.steps?.length) throw new Error("not_manual");
       title = guide.title?.[lang] || guide.title?.en || guide.title?.zh || "";
       html = await build(guide);
@@ -270,6 +274,7 @@
     } catch (x) {
       if (x.message === "code") { codeOk = false; keep("mg-code", null); err("code", "e_code"); }
       else err("make", `e_${x.message}`);
+      if (x.message === "model") loadAi(); // the server's list changed since this page loaded
     } finally {
       busy = false;
       clearInterval(timer);
@@ -304,7 +309,14 @@
 
   $("[data-code]").value = code;
   paint();
-  fetch("/api/ai").then((r) => r.json()).then((j) => { ai = j.ai; paint(); }, () => {});
+  const loadAi = () => fetch("/api/ai").then((r) => r.json()).then((j) => {
+    ai = j.ai;
+    models = Array.isArray(j.models) ? j.models : [];
+    if (!models.includes(model)) model = models[0] || "";
+    paint();
+  }, () => {});
+  loadAi();
+  $("[data-model]").onchange = (e) => { model = e.target.value; keep("mg-model", model === models[0] ? null : model); }; // picking the default follows the owner's default
   restore();
   if (code) api({ code }).then(() => { codeOk = true; state(); }, (x) => { if (x.message === "code") { keep("mg-code", null); } });
 })();

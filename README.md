@@ -30,16 +30,20 @@ ACCESS_CODES=owner:ABCDE-FGHIJ,friend:KLMNP-QRSTU
 AI_PROVIDER=claude            # or openai; claude when left out
 ANTHROPIC_API_KEY=...         # for claude
 OPENAI_API_KEY=...            # for openai
+CLAUDE_MODELS=claude-opus-5-5,claude-sonnet-5-5   # optional: models makers may pick; first is the default
+OPENAI_MODELS=gpt-6-astra                         # optional, same for openai
 ```
 
-Only the key for the chosen provider is needed; the server refuses to start without it. Claude uses `claude-opus-5-5`, OpenAI uses `gpt-6-astra` with photos sent at their original size so the drawing boxes match. The upload page names whichever provider is set in its privacy line.
+Only the key for the chosen provider is needed; the server refuses to start without it. The upload page names whichever provider is set in its privacy line.
+
+**Models.** Left out, the model lists are `claude-opus-5-5` and `gpt-6-astra`. With two or more models listed, the upload page shows a Model menu (the first is marked default; a maker's choice is remembered in their browser), and the server refuses any model not on the list. The server log names the model that answered. With Claude, a request that a safety check declines is re-run on an earlier model of the same line (Opus 5.5 → Opus 5 or 4.8, Sonnet 5.5 → Sonnet 5) even if that model isn't listed; this is rare for assembly manuals and shows in the log. A listed model must read images and support structured JSON output and an effort/reasoning setting; for OpenAI it must also accept images at `detail: "original"`, or the cropped drawings won't line up. Try a new model on a real manual before listing it.
 
 Add a person by adding a `name:code` pair; remove the pair to revoke them. Restart the server after editing. The server log shows who made each guide and its token use.
 
 ## The service
 
 - `lib/convert.mjs`: the access-code check and the one AI call (Claude or OpenAI, structured JSON). `npm test` checks the OpenAI path against a fake server.
-- `server.mjs`: local server for `public/`, `POST /api/convert` and `GET /api/ai` (which provider is set), bound to 127.0.0.1.
+- `server.mjs`: local server for `public/`, `POST /api/convert` and `GET /api/ai` (the provider and its allowed models), bound to 127.0.0.1.
 - `public/index.html`, `app.js`, `site.css`: the upload page; resizes photos, calls the API, crops the drawings, builds the guide.
 - `public/guide.html`: the guide viewer and template; the downloaded guide is this file with the data filled in.
 - `public/example/cabinet.html`: a guide this service made from two phone photos of the drawer-cabinet manual.
