@@ -1,0 +1,13 @@
+{
+  "name": "unflatpack",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "demo:build": "node demo/drawer-cabinet/build.mjs",
+    "demo:check": "node demo/drawer-cabinet/check.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.7.0"
+  }
+}
