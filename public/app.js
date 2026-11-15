@@ -118,7 +118,7 @@
     }
     let j = {};
     try { j = await r.json(); } catch {}
-    if (!r.ok) throw new Error(j.error || "failed");
+    if (!r.ok) throw new Error(j.error || ([404, 405, 501].includes(r.status) ? "server" : "failed")); // no AI service behind this host, e.g. the static Vercel copy
     return j;
   }
 

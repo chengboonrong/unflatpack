@@ -56,6 +56,10 @@ Each guide is one AI call, paid from the API key in `.env.local`. The upload pag
 - The server log prints each guide's token use (`in … out …`), so you can work out real costs from it.
 - Requests the server turns away itself (wrong access code, unlisted model, unreadable photos) never reach the AI and cost nothing. For requests a safety check declines, see Anthropic's [how refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
 
+## Hosting
+
+The Vercel project serves `public/` as static files only (`vercel.json`, `.vercelignore`): the upload page, the example guide and the demo. The AI service isn't hosted there, so on that site the code check and Make step say the service isn't available. Vercel functions take request bodies of about 4.5 MB and have a time limit, while a guide upload can be bigger and take about a minute; host `server.mjs` somewhere that allows both.
+
 ## The service
 
 - `lib/convert.mjs`: the access-code check and the one AI call (Claude or OpenAI, structured JSON). `npm test` checks the OpenAI path against a fake server.
