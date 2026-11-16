@@ -26,7 +26,9 @@ const { wallet } = await import("./lib/wallet.mjs");
 const { payments } = await import("./lib/pay.mjs");
 
 const DAILY_GUIDES = 20;
-const w = wallet(new pg.Pool({ connectionString: process.env.DATABASE_URL }), DAILY_GUIDES);
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
+pool.on("error", (e) => console.error(`[db] ${e.message}`)); // an idle connection dropped: log it, the pool reconnects
+const w = wallet(pool, DAILY_GUIDES);
 const pay = payments(new Stripe(process.env.STRIPE_SECRET_KEY), w);
 
 const ROOT = join(here, "public");
