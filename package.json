@@ -9,9 +9,10 @@
     "test": "node --test lib/*.test.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.7.0",
+    "@anthropic-ai/sdk": "1.7.0",
     "openai": "7.45.1",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "stripe": "23.1.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.14"
