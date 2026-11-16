@@ -1,15 +1,21 @@
-// Local server: serves public/ and POST /api/convert on 127.0.0.1 only.
+// Server: serves public/ and POST /api/convert on HOST (default 127.0.0.1).
+// .env.local is optional; variables already set in the environment win.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-process.loadEnvFile(join(here, ".env.local"));
+try {
+  process.loadEnvFile(join(here, ".env.local"));
+} catch (e) {
+  if (e.code !== "ENOENT") throw e;
+}
 const { handle, PROVIDER, MODELS } = await import("./lib/convert.mjs");
 
 const ROOT = join(here, "public");
 const PORT = Number(process.env.PORT) || 4318;
+const HOST = process.env.HOST || "127.0.0.1";
 const MAX_BODY = 64 * 1024 * 1024;
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -34,7 +40,7 @@ createServer(async (req, res) => {
     if (!res.headersSent) send(res, 400, '{"error":"bad"}');
     else res.destroy();
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`http://127.0.0.1:${PORT}/ · AI: ${PROVIDER} · models: ${MODELS.join(", ")}`));
+}).listen(PORT, HOST, () => console.log(`http://${HOST}:${PORT}/ · AI: ${PROVIDER} · models: ${MODELS.join(", ")}`));
 
 async function route(req, res) {
   const url = new URL(req.url, "http://localhost");
