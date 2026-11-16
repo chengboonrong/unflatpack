@@ -59,6 +59,7 @@
   let ai = ""; // which AI the server uses, named in the privacy line
   let models = [], model = keep("mg-model") || ""; // the models the server allows; the first is its default
   let sb = null, me = null, packs = [], sentTo = "", paying = false, down = false; // Supabase client, { email, credits } when signed in, Stripe packs
+  let known = false; // the first sign-in check has settled; until then step 1 shows neither form nor account
   let busy = false, html = "", title = "", started = 0, timer = 0;
   const photos = [];
   const t = (k, ...a) => { const s = I18N[lang][k]; return typeof s === "function" ? s(...a) : s; };
@@ -87,12 +88,13 @@
   }
 
   function state() {
-    $("[data-signin]").hidden = !sb || !!me;
+    $("[data-signin]").hidden = !known || !!me;
     $("[data-sent]").hidden = !sentTo;
     $("[data-sent]").textContent = sentTo ? t("sent", sentTo) : "";
     $("[data-account]").hidden = !me;
     $("[data-who]").textContent = me ? t("who", me.email) : "";
     $("[data-credits]").textContent = me ? t("credits", me.credits) : "";
+    $("[data-buy]").hidden = $("[data-packs]").hidden = !packs.length; // Stripe unreachable: sell nothing, the rest still works
     $("[data-paying]").hidden = !paying;
     $("[data-paying]").textContent = paying ? t("paying") : "";
     $("[data-make]").disabled = busy || !me || me.credits < 1 || !photos.length;
@@ -132,7 +134,7 @@
     let j = {};
     try { j = await r.json(); } catch {}
     if (!r.ok) {
-      if (j.error === "auth") { me = null; sb.auth.signOut(); err("auth", "e_auth"); state(); }
+      if (j.error === "auth") { me = null; signOut(); err("auth", "e_auth"); state(); }
       throw new Error(j.error || ([404, 405, 501].includes(r.status) ? "server" : "failed")); // no AI service behind this host, e.g. the static Vercel copy
     }
     return j;
@@ -144,6 +146,7 @@
     else {
       try { me = await api("/api/me"); sentTo = ""; } catch (x) { if (!me && x.message !== "auth") err("auth", `e_${x.message}`); }
     }
+    known = true;
     state();
   }
 
@@ -153,18 +156,25 @@
       const b = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: t("pack", p.credits, fmt(p)) });
       b.onclick = async () => {
         b.disabled = true; err("auth");
-        try { location.href = (await api("/api/checkout", { pack: p.id })).url; } catch (x) { if (x.message !== "auth") err("auth", `e_${x.message}`); b.disabled = false; }
+        try {
+          const { url } = await api("/api/checkout", { pack: p.id });
+          try { sessionStorage.setItem(BEFORE, String(me.credits)); } catch {}
+          location.href = url;
+        } catch (x) { if (x.message !== "auth") err("auth", `e_${x.message}`); b.disabled = false; }
       };
       return b;
     }));
   }
 
-  // Back from Stripe the webhook may land a moment after the redirect: poll the balance until it rises.
+  // Back from Stripe the webhook may land a moment after the redirect: poll until the balance rises above
+  // what it was when the maker left for Stripe. Without that number (another tab, storage blocked), read it once.
+  const BEFORE = "mg-before-pay";
   async function settle() {
+    let before = null;
+    try { before = sessionStorage.getItem(BEFORE); sessionStorage.removeItem(BEFORE); } catch {}
     paying = true; state();
     await refreshMe();
-    const before = me?.credits;
-    for (let i = 0; me && me.credits <= before && i < 10; i++) { await new Promise((ok) => setTimeout(ok, 2000)); await refreshMe(); }
+    for (let i = 0; before !== null && me && me.credits <= Number(before) && i < 10; i++) { await new Promise((ok) => setTimeout(ok, 2000)); await refreshMe(); }
     paying = false; state();
     history.replaceState(null, "", "/");
   }
@@ -293,7 +303,8 @@
     b.disabled = false;
     state();
   };
-  $("[data-signout]").onclick = () => sb.auth.signOut();
+  const signOut = () => sb.auth.signOut({ scope: "local" }).catch(() => {}); // this device only
+  $("[data-signout]").onclick = signOut;
 
   $("[data-file]").onchange = async (e) => {
     const files = [...e.target.files];
@@ -322,7 +333,7 @@
       await save();
       showResult(true);
     } catch (x) {
-      err("make", `e_${x.message}`);
+      if (x.message !== "auth") err("make", `e_${x.message}`); // step 1 already says to sign in again
       if (x.message === "credits") $("[data-packs]").scrollIntoView({ block: "center" });
       if (x.message === "model") loadConfig(); // the server's list changed since this page loaded
     } finally {
