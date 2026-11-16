@@ -35,7 +35,7 @@ SUPABASE_ANON_KEY=...                # the page gets these two (via /api/config)
 STRIPE_SECRET_KEY=sk_test_...        # server only
 STRIPE_WEBHOOK_SECRET=whsec_...      # server only
 PACKS=price_abc:5,price_def:15       # Stripe price id : credits, first is listed first
-PUBLIC_URL=http://localhost:4318     # where Stripe sends makers back; the real domain on a host, no trailing slash
+PUBLIC_URL=http://127.0.0.1:4318     # where Stripe sends makers back; the real domain on a host, no trailing slash
 
 # The AI key for the provider you use. Server only. The server refuses to start without it.
 AI_PROVIDER=claude                   # or openai; claude when left out
@@ -53,14 +53,14 @@ Only the keys the page may see are `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Every
 
 **Models.** Left out, the model lists are `claude-opus-5-5` and `gpt-6-astra`. With two or more models listed, the upload page shows a Model menu (the first is marked default; a maker's choice is remembered in their browser), and the server refuses any model not on the list. For a paid launch, list one model per provider so the menu stays hidden. The server log names the model that answered. With Claude, a request that a safety check declines is re-run on an earlier model of the same line (Opus 5.5 → Opus 5 or 4.8, Sonnet 5.5 → Sonnet 5) even if that model isn't listed; this is rare for assembly manuals and shows in the log. A listed model must read images and support structured JSON output and an effort/reasoning setting; for OpenAI it must also accept images at `detail: "original"`, or the cropped drawings won't line up. Try a new model on a real manual before listing it.
 
-**Credits.** A credit is spent once the request is valid (signed in, photos readable, model listed) and before the AI call. It is refunded when the AI call fails or the result isn't a manual. An account can spend at most 20 credits in a rolling 24 hours (`DAILY_GUIDES` in `server.mjs`). The server log shows the user id, time and token use of each guide.
+**Credits.** A credit is spent once the request is valid (signed in, photos readable, model listed) and before the AI call. It is refunded when the AI call fails, the maker closes the page before the guide is back, or the result isn't a manual. Daily cap: 20 guides started per rolling 24 hours (refunded ones count too; `DAILY_GUIDES` in `server.mjs`). The server log shows the user id, time and token use of each guide.
 
 ### Supabase
 
 1. Create a project. Take `SUPABASE_URL` and the anon key from Project Settings, API.
 2. Open the SQL editor and run `db/schema.sql` once. It creates the `billing` schema (wallets, ledger, `grant_credits`, `spend_credit`) and revokes access from `public`, so the browser can't touch it. Don't run it twice.
-3. Set `DATABASE_URL` to the **session pooler** connection string (Project Settings, Database), not the direct one. The server connects without extra SSL options; check at the first deploy that the connection works, and if it is refused for SSL, add the SSL setting the pooler asks for.
-4. Authentication, URL Configuration: set Site URL to `PUBLIC_URL` (`http://localhost:4318` locally) and add the same address to the redirect URLs. The email link sends makers back there.
+3. Set `DATABASE_URL` to the **session pooler** connection string (Project Settings, Database), not the direct one. Turn on SSL enforcement (Project Settings, Database), download Supabase's CA certificate from the same page, and end the string with `?sslmode=verify-full&sslrootcert=/path/to/the-ca.crt`. pg 8 treats a bare `sslmode=require` like `verify-full`, so the certificate is needed either way.
+4. Authentication, URL Configuration: set Site URL to `PUBLIC_URL` (`http://127.0.0.1:4318` locally; `localhost` is a different origin and keeps a separate sign-in) and add the same address to the redirect URLs. The email link sends makers back there.
 5. For launch, set custom SMTP. The built-in sender allows only a few emails an hour.
 
 ### Stripe (test mode first)
@@ -70,7 +70,7 @@ Only the keys the page may see are `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Every
 3. For local work, forward webhooks to the server and use the signing secret it prints as `STRIPE_WEBHOOK_SECRET`:
 
 ```sh
-stripe listen --forward-to localhost:4318/api/stripe
+stripe listen --forward-to 127.0.0.1:4318/api/stripe
 ```
 
 4. Pay with Stripe's test card `4242 4242 4242 4242`. The balance on the page goes up when the webhook arrives.
@@ -86,6 +86,14 @@ select billing.grant_credits('<user id>', 3, 'gift', 'gift:<anything unique>');
 ```
 
 The user id is in Authentication, Users. It returns the new balance.
+
+### A refund that failed
+
+A log line `refund failed refund:<id>: …` means a guide failed and the database refused the refund. Once the database is back, give the credit back with the same ref (running it twice does nothing):
+
+```sql
+select billing.grant_credits(user_id, 1, 'refund', 'refund:<id>') from billing.ledger where ref = 'spend:<id>';
+```
 
 ## Cost
 
@@ -105,9 +113,9 @@ Each guide is one AI call, paid from the API key. The table is the owner's cost 
 
 ## Deploying
 
-Run `node server.mjs` on a host that allows request bodies over 4.5 MB and requests of about a minute. Set `HOST=0.0.0.0` and every variable above in the host's dashboard (live Stripe keys only at launch). Set `PUBLIC_URL` to the real domain, and Supabase's Site URL and redirect URLs to the same domain.
+Run `node server.mjs` on a host that allows request bodies over 4.5 MB and whose request/response timeout exceeds the longest conversion (a 12-page manual can take several minutes). Set `HOST=0.0.0.0` and every variable above in the host's dashboard (live Stripe keys only at launch). Set `PUBLIC_URL` to the real domain, and Supabase's Site URL and redirect URLs to the same domain.
 
-In Stripe, add a webhook endpoint `https://<domain>/api/stripe` for the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Its signing secret goes in `STRIPE_WEBHOOK_SECRET`. Then repeat the test-mode purchase on the deployed site before switching to live keys.
+In Stripe, add a webhook endpoint `https://<domain>/api/stripe` for the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Its signing secret goes in `STRIPE_WEBHOOK_SECRET`. Then repeat the test-mode purchase on the deployed site before switching to live keys. Live mode needs its own webhook endpoint: add the same endpoint and events in live mode and replace `STRIPE_WEBHOOK_SECRET` with that endpoint's signing secret. A wrong secret shows in the log as `[stripe] bad webhook signature`, and purchases aren't credited until it is fixed.
 
 ## Hosting
 
