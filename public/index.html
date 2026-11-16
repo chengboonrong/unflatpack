@@ -28,15 +28,22 @@
       <span class="num d" aria-hidden="true">1</span>
       <div class="body">
         <h2 data-i18n="s1"></h2>
-        <form class="pair" data-codeform>
+        <form class="pair" data-signin novalidate hidden>
           <p class="hint" data-i18n="s1p"></p>
           <div class="pair-row">
-            <input class="field" name="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" data-code data-i18n-label="s1">
+            <input class="field field-email" type="email" name="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="254" data-email data-i18n-label="s1">
             <button class="btn" type="submit" data-i18n="s1b"></button>
           </div>
+          <p class="hint" role="status" data-sent hidden></p>
         </form>
-        <p class="ok" data-codeok hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="s1ok"></span><button class="link" type="button" data-codechange data-i18n="change"></button></p>
-        <p class="err" role="alert" data-err="code" hidden></p>
+        <div data-account hidden>
+          <p class="ok"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-who></span><button class="link" type="button" data-signout data-i18n="signout"></button></p>
+          <p class="ok" data-credits></p>
+          <p class="hint" data-i18n="buy"></p>
+          <div class="pair-row" data-packs></div>
+        </div>
+        <p class="ok" role="status" data-paying hidden></p>
+        <p class="err" role="alert" data-err="auth" hidden></p>
       </div>
     </li>
     <li class="step">
@@ -58,7 +65,7 @@
         <h2 data-i18n="s3"></h2>
         <p class="hint" data-i18n="s3p"></p>
         <label class="pick" data-modelpick hidden><span data-i18n="model"></span><span class="sel"><select class="field" data-model></select><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></label>
-        <p class="hint" data-cost></p>
+        <p class="hint" data-i18n="uses"></p>
         <button class="btn btn-go" type="button" data-make><span data-i18n="make"></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <p class="busy" role="status" data-busy hidden></p>
         <p class="err" role="alert" data-err="make" hidden></p>

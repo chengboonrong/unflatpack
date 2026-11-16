@@ -1,7 +1,6 @@
 (() => {
   const MAX_PHOTOS = 12;
-  // US$ per guide, measured 2026-11-13 on the 2-page cabinet manual at list prices (README "Cost"); other models get no number.
-  const COST = { "claude-opus-5-5": "0.15", "claude-sonnet-5-5": "0.10" };
+  const SUPABASE = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm";
   const MARK = '<script type="application/json" id="guide-data">null</script>';
   const I18N = {
     zh: {
@@ -10,19 +9,22 @@
       lead: "拍下说明书的每一页，就能得到一份在手机上好用的教程：每一步配上原说明书的图、中英文说明和这一步要用的零件。",
       example: "看一个示例",
       demo: "看动画演示",
-      s1: "输入访问码", s1p: "这个工具只开放给收到访问码的人。", s1b: "继续", s1ok: "访问码有效", change: "更换",
+      s1: "登录", s1p: "我们会把登录链接发到你的邮箱。第一份教程免费。", s1b: "发送登录链接",
+      sent: (e) => `登录链接已发到 ${e}，请查收邮件。`, who: (e) => `已登录：${e}`, credits: (n) => `还可以做 ${n} 份教程`,
+      buy: "购买教程次数", pack: (n, p) => `${n} 份教程 · ${p}`, signout: "退出登录",
+      uses: "每做一份用掉 1 次；没做成会退回。", paying: "已收到付款，正在更新次数…",
       s2: "拍下说明书的每一页", s2p: "把纸摊平，整页拍进去，光线要亮。最多 12\u00a0张。", add: "添加照片",
       remove: (n) => `删除第 ${n} 张`, page: (n) => `第 ${n} 张`,
       s3: "生成教程", s3p: "生成一次需要几分钟，期间请不要关掉这个页面。", make: "生成教程",
       busy: "正在读说明书…", model: "模型", dflt: "（默认）",
-      cost: (c) => c ? `每生成一份教程，网站主人要付大约 ${c}\u00a0美元的 AI 费用（按两页说明书算，页数越多越贵）。请只在需要时生成。` : "每生成一份教程，网站主人都要付 AI 费用。请只在需要时生成。",
       r: "你的教程", download: "下载教程", again: "重新开始",
       rp: "下载的是一个 HTML 文件，手机和电脑都能直接打开，也可以放到你的网站上分享给买家。",
       privacy: () => `只上传你有权分享的说明书。照片会发送给${{ claude: " Anthropic 的 Claude ", openai: " OpenAI 的 GPT " }[ai] || " AI 服务"}来生成教程，本站不保存照片。`,
-      e_code: "访问码不对，请检查后再试。", e_photos: "照片没能读取，请重新选择。", e_many: "最多 12 张照片，多出的没有加入。",
+      e_auth: "登录已失效，请重新登录。", e_credits: "教程次数用完了，购买后可继续。", e_limit: "今天做的教程已达上限，请明天再试。",
+      e_pack: "这个套餐已不可用，请选择其他套餐。", e_email: "请输入有效的邮箱地址。", e_photos: "照片没能读取，请重新选择。", e_many: "最多 12 张照片，多出的没有加入。",
       e_bad: "有照片无法读取，已跳过。请用 JPG 或 PNG 照片。", e_busy: "服务现在太忙，请过几分钟再试。", e_model: "这个模型现在不能用了，已换回默认模型，请再试一次。",
       e_declined: "这些照片没能处理。请换几张清楚的说明书照片再试。", e_not_manual: "这些照片看起来不像组装说明书。",
-      e_server: "服务暂时不可用，请联系给你访问码的人。", e_failed: "出了点问题，没能生成教程。请再试一次。",
+      e_server: "服务暂时不可用，请稍后再试。", e_failed: "出了点问题，没能生成教程。请再试一次。",
     },
     en: {
       other: "中文", name: "Follow Along",
@@ -30,19 +32,23 @@
       lead: "Photograph each page of the manual and get a guide that works on a phone: every step with the manual's own drawing, words in Chinese and English, and the parts that step needs.",
       example: "See an example",
       demo: "Animated demo (Chinese)",
-      s1: "Enter your access code", s1p: "This tool is only open to people with an access code.", s1b: "Continue", s1ok: "Access code accepted", change: "Change",
+      s1: "Sign in", s1p: "We'll email you a sign-in link. Your first guide is free.", s1b: "Email me a link",
+      sent: (e) => `Check ${e} for the sign-in link.`, who: (e) => `Signed in as ${e}`, credits: (n) => (n === 1 ? "1 guide left" : `${n} guides left`),
+      buy: "Buy guides", pack: (n, p) => `${n} guides · ${p}`, signout: "Sign out",
+      uses: "Each guide uses 1. If no guide is made, you get it back.", paying: "Payment received. Updating your balance…",
       s2: "Photograph every page", s2p: "Lay each page flat, fit the whole page in, and use good light. Up to 12\u00a0photos.", add: "Add photos",
       remove: (n) => `Remove photo ${n}`, page: (n) => `Photo ${n}`,
       s3: "Make the guide", s3p: "It takes a few minutes. Keep this page open until it's done.", make: "Make guide",
       busy: "Reading the manual…", model: "Model", dflt: " (default)",
-      cost: (c) => c ? `Each guide costs the site owner about US$${c} in AI fees (for a 2-page manual; more pages cost more). Please only make the guides you need.` : "Each guide costs the site owner AI fees. Please only make the guides you need.",
       r: "Your guide", download: "Download guide", again: "Start over",
       rp: "The download is a single HTML file. It opens on any phone or computer, and you can put it on your website for your buyers.",
       privacy: () => `Only upload manuals you have the right to share. Photos are sent to ${{ claude: "Anthropic's Claude", openai: "OpenAI's GPT" }[ai] || "an AI service"} to make the guide; this site doesn't keep them.`,
-      e_code: "That access code didn't work. Check it and try again.", e_photos: "The photos couldn't be read. Choose them again.",
+      e_auth: "You've been signed out. Sign in again.", e_credits: "You have no guides left. Buy more to continue.",
+      e_limit: "That's the most guides for one day. Try again tomorrow.", e_pack: "That pack isn't available any more. Choose another.",
+      e_email: "Enter a valid email address.", e_photos: "The photos couldn't be read. Choose them again.",
       e_many: "Up to 12 photos; the extra ones weren't added.", e_bad: "Some photos couldn't be read and were skipped. Use JPG or PNG photos.",
       e_busy: "The service is busy. Try again in a few minutes.", e_model: "That model isn't available any more; the default is selected now. Try again.", e_declined: "These photos couldn't be processed. Try clearer photos of the manual.",
-      e_not_manual: "These photos don't look like an assembly manual.", e_server: "The service isn't available right now. Contact whoever gave you the code.",
+      e_not_manual: "These photos don't look like an assembly manual.", e_server: "The service isn't available right now. Try again later.",
       e_failed: "Something went wrong and no guide was made. Try again.",
     },
   };
@@ -50,10 +56,10 @@
   const $ = (s) => document.querySelector(s);
   const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} };
   let lang = keep("mg-lang") || (/^zh/i.test(navigator.language) ? "zh" : "en");
-  let code = keep("mg-code") || "";
   let ai = ""; // which AI the server uses, named in the privacy line
   let models = [], model = keep("mg-model") || ""; // the models the server allows; the first is its default
-  let codeOk = false, busy = false, html = "", title = "", started = 0, timer = 0;
+  let sb = null, me = null, packs = [], sentTo = "", paying = false, down = false; // Supabase client, { email, credits } when signed in, Stripe packs
+  let busy = false, html = "", title = "", started = 0, timer = 0;
   const photos = [];
   const t = (k, ...a) => { const s = I18N[lang][k]; return typeof s === "function" ? s(...a) : s; };
 
@@ -71,19 +77,25 @@
     for (const e of document.querySelectorAll("[data-i18n-title]")) e.title = t(e.dataset.i18nTitle);
     $("[data-lang]").textContent = t("other");
     $("[data-lang]").lang = lang === "zh" ? "en" : "zh-Hans";
-    $("[data-code]").placeholder = "ABCDE-FGHIJ";
+    $("[data-email]").placeholder = "name@example.com";
     $("[data-modelpick]").hidden = models.length < 2;
-    $("[data-cost]").textContent = t("cost", COST[model]);
     $("[data-model]").replaceChildren(...models.map((m, i) => new Option(m + (i ? "" : t("dflt")), m, false, m === model)));
     thumbs();
+    packBtns();
     $("[data-busy]").replaceChildren(); // re-say "busy" in the new language
     state();
   }
 
   function state() {
-    $("[data-codeform]").hidden = codeOk;
-    $("[data-codeok]").hidden = !codeOk;
-    $("[data-make]").disabled = busy || !codeOk || !photos.length;
+    $("[data-signin]").hidden = !sb || !!me;
+    $("[data-sent]").hidden = !sentTo;
+    $("[data-sent]").textContent = sentTo ? t("sent", sentTo) : "";
+    $("[data-account]").hidden = !me;
+    $("[data-who]").textContent = me ? t("who", me.email) : "";
+    $("[data-credits]").textContent = me ? t("credits", me.credits) : "";
+    $("[data-paying]").hidden = !paying;
+    $("[data-paying]").textContent = paying ? t("paying") : "";
+    $("[data-make]").disabled = busy || !me || me.credits < 1 || !photos.length;
     $("[data-file]").disabled = busy;
     $("[data-model]").disabled = busy;
     $("[data-busy]").hidden = !busy;
@@ -109,17 +121,52 @@
     }));
   }
 
-  async function api(body) {
+  async function api(path, body) {
+    const session = sb && (await sb.auth.getSession()).data.session;
     let r;
     try {
-      r = await fetch("/api/convert", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      r = await fetch(path, { method: body ? "POST" : "GET", headers: { ...(body && { "content-type": "application/json" }), ...(session && { authorization: `Bearer ${session.access_token}` }) }, body: body && JSON.stringify(body) });
     } catch {
       throw new Error("failed");
     }
     let j = {};
     try { j = await r.json(); } catch {}
-    if (!r.ok) throw new Error(j.error || ([404, 405, 501].includes(r.status) ? "server" : "failed")); // no AI service behind this host, e.g. the static Vercel copy
+    if (!r.ok) {
+      if (j.error === "auth") { me = null; sb.auth.signOut(); err("auth", "e_auth"); state(); }
+      throw new Error(j.error || ([404, 405, 501].includes(r.status) ? "server" : "failed")); // no AI service behind this host, e.g. the static Vercel copy
+    }
     return j;
+  }
+
+  async function refreshMe() {
+    if (!sb) return;
+    if (!(await sb.auth.getSession()).data.session) me = null;
+    else {
+      try { me = await api("/api/me"); sentTo = ""; } catch (x) { if (!me && x.message !== "auth") err("auth", `e_${x.message}`); }
+    }
+    state();
+  }
+
+  function packBtns() {
+    const fmt = (p) => new Intl.NumberFormat(lang, { style: "currency", currency: p.currency.toUpperCase() }).format(p.amount / 100);
+    $("[data-packs]").replaceChildren(...packs.map((p) => {
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: t("pack", p.credits, fmt(p)) });
+      b.onclick = async () => {
+        b.disabled = true; err("auth");
+        try { location.href = (await api("/api/checkout", { pack: p.id })).url; } catch (x) { if (x.message !== "auth") err("auth", `e_${x.message}`); b.disabled = false; }
+      };
+      return b;
+    }));
+  }
+
+  // Back from Stripe the webhook may land a moment after the redirect: poll the balance until it rises.
+  async function settle() {
+    paying = true; state();
+    await refreshMe();
+    const before = me?.credits;
+    for (let i = 0; me && me.credits <= before && i < 10; i++) { await new Promise((ok) => setTimeout(ok, 2000)); await refreshMe(); }
+    paying = false; state();
+    history.replaceState(null, "", "/");
   }
 
   const decode = async (src) => { const img = new Image(); img.src = src; await img.decode(); return img; };
@@ -233,25 +280,20 @@
     if (scroll) $("[data-result]").focus({ preventScroll: true }), $("[data-result]").scrollIntoView({ block: "start" });
   }
 
-  $("[data-lang]").onclick = () => { lang = lang === "zh" ? "en" : "zh"; keep("mg-lang", lang); paint(); for (const p of document.querySelectorAll("[data-err]")) if (!p.hidden) p.hidden = true; };
+  $("[data-lang]").onclick = () => { lang = lang === "zh" ? "en" : "zh"; keep("mg-lang", lang); paint(); for (const p of document.querySelectorAll("[data-err]")) if (!p.hidden) p.hidden = true; if (down) err("auth", "e_server"); };
 
-  $("[data-codeform]").onsubmit = async (e) => {
+  $("[data-signin]").onsubmit = async (e) => {
     e.preventDefault();
-    const c = $("[data-code]").value.trim();
-    if (!c) return $("[data-code]").focus();
-    const b = e.submitter || $("[data-codeform] button");
-    b.disabled = true;
-    try {
-      await api({ code: c });
-      code = c; codeOk = true; keep("mg-code", c); err("code");
-    } catch (x) {
-      err("code", `e_${x.message}`);
-    } finally {
-      b.disabled = false;
-      state();
-    }
+    const email = $("[data-email]").value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return err("auth", "e_email"), $("[data-email]").focus();
+    const b = e.submitter || $("[data-signin] button");
+    b.disabled = true; err("auth");
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/" } }).catch(() => ({ error: true }));
+    if (error) err("auth", "e_busy"); else sentTo = email;
+    b.disabled = false;
+    state();
   };
-  $("[data-codechange]").onclick = () => { codeOk = false; keep("mg-code", null); state(); $("[data-code]").focus(); };
+  $("[data-signout]").onclick = () => sb.auth.signOut();
 
   $("[data-file]").onchange = async (e) => {
     const files = [...e.target.files];
@@ -272,18 +314,20 @@
     timer = setInterval(state, 1000);
     try {
       const shots = await Promise.all(photos.map(async (p) => ({ width: p.w, height: p.h, data: await b64(p.blob) })));
-      const { guide } = await api({ code, photos: shots, model: model || undefined });
+      const { guide, credits } = await api("/api/convert", { photos: shots, model: model || undefined });
+      if (me) me.credits = credits;
       if (!guide?.is_manual || !guide.steps?.length) throw new Error("not_manual");
       title = guide.title?.[lang] || guide.title?.en || guide.title?.zh || "";
       html = await build(guide);
       await save();
       showResult(true);
     } catch (x) {
-      if (x.message === "code") { codeOk = false; keep("mg-code", null); err("code", "e_code"); }
-      else err("make", `e_${x.message}`);
-      if (x.message === "model") loadAi(); // the server's list changed since this page loaded
+      err("make", `e_${x.message}`);
+      if (x.message === "credits") $("[data-packs]").scrollIntoView({ block: "center" });
+      if (x.message === "model") loadConfig(); // the server's list changed since this page loaded
     } finally {
       busy = false;
+      refreshMe(); // a failed guide is refunded on the server
       clearInterval(timer);
       state();
       thumbs();
@@ -314,16 +358,31 @@
     scrollTo({ top: 0 });
   };
 
-  $("[data-code]").value = code;
   paint();
-  const loadAi = () => fetch("/api/ai").then((r) => r.json()).then((j) => {
-    ai = j.ai;
-    models = Array.isArray(j.models) ? j.models : [];
-    if (!models.includes(model)) model = models[0] || "";
+  async function loadConfig() {
+    try {
+      const r = await fetch("/api/config");
+      if (!r.ok) throw new Error("config");
+      const j = await r.json();
+      ai = j.ai;
+      models = Array.isArray(j.models) ? j.models : [];
+      packs = Array.isArray(j.packs) ? j.packs : [];
+      if (!models.includes(model)) model = models[0] || "";
+      if (!sb) {
+        const { createClient } = await import(SUPABASE);
+        sb = createClient(j.auth.url, j.auth.key);
+        sb.auth.onAuthStateChange(() => setTimeout(refreshMe)); // not awaited inside the callback: Supabase would deadlock on getSession
+        if (new URLSearchParams(location.search).has("paid")) settle();
+      }
+      down = false;
+    } catch {
+      down = true;
+      err("auth", "e_server");
+    }
     paint();
-  }, () => {});
-  loadAi();
-  $("[data-model]").onchange = (e) => { model = e.target.value; $("[data-cost]").textContent = t("cost", COST[model]); keep("mg-model", model === models[0] ? null : model); }; // picking the default follows the owner's default
+  }
+  loadConfig();
+  addEventListener("pageshow", (e) => { if (e.persisted) packBtns(); }); // back from Stripe: the buttons were left disabled
+  $("[data-model]").onchange = (e) => { model = e.target.value; keep("mg-model", model === models[0] ? null : model); }; // picking the default follows the server's default
   restore();
-  if (code) api({ code }).then(() => { codeOk = true; state(); }, (x) => { if (x.message === "code") { keep("mg-code", null); } });
 })();
