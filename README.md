@@ -18,31 +18,78 @@ All 12 steps of the drawer-cabinet demo on a phone (50 s). Full-resolution video
 
 ## Run it
 
+Making a guide needs an account and a credit: 1 credit is 1 guide of up to 12 photos. A new account gets 1 free credit, once. Makers sign in with an email link (Supabase), buy packs through Stripe Checkout, and the server keeps the balance in Postgres. Viewing a guide, the demo and the example stays free.
+
 ```sh
 npm install
 npm run dev        # http://127.0.0.1:4318/
 ```
 
-`.env.local` (not in git, chmod 600) holds:
+The server needs the Supabase, Stripe and database settings below before it starts. `.env.local` (not in git, chmod 600) holds them; variables already set in the environment win, which is how a host passes them.
 
 ```
-ACCESS_CODES=owner:ABCDE-FGHIJ,friend:KLMNP-QRSTU
-AI_PROVIDER=claude            # or openai; claude when left out
-ANTHROPIC_API_KEY=...         # for claude
-OPENAI_API_KEY=...            # for openai
-CLAUDE_MODELS=claude-opus-5-5,claude-sonnet-5-5   # optional: models makers may pick; first is the default
-OPENAI_MODELS=gpt-6-astra                         # optional, same for openai
+# Required. The server refuses to start if any is missing.
+DATABASE_URL=postgresql://...        # Supabase session pooler string. Server only.
+SUPABASE_URL=https://xxxx.supabase.co
+SUPABASE_ANON_KEY=...                # the page gets these two (via /api/config); they are meant to be public
+STRIPE_SECRET_KEY=sk_test_...        # server only
+STRIPE_WEBHOOK_SECRET=whsec_...      # server only
+PACKS=price_abc:5,price_def:15       # Stripe price id : credits, first is listed first
+PUBLIC_URL=http://localhost:4318     # where Stripe sends makers back; the real domain on a host, no trailing slash
+
+# The AI key for the provider you use. Server only. The server refuses to start without it.
+AI_PROVIDER=claude                   # or openai; claude when left out
+ANTHROPIC_API_KEY=...                # for claude
+OPENAI_API_KEY=...                   # for openai
+
+# Optional
+CLAUDE_MODELS=claude-opus-5-5,claude-sonnet-5-5   # models makers may pick; first is the default
+OPENAI_MODELS=gpt-6-astra                         # same for openai
+HOST=127.0.0.1                       # use 0.0.0.0 on a host
+PORT=4318
 ```
 
-Only the key for the chosen provider is needed; the server refuses to start without it. The upload page names whichever provider is set in its privacy line.
+Only the keys the page may see are `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Everything else stays on the server. Prices and currency live in Stripe only; `PACKS` just says how many credits each price id is worth. The upload page names whichever AI provider is set in its privacy line. Photos are never stored.
 
-**Models.** Left out, the model lists are `claude-opus-5-5` and `gpt-6-astra`. With two or more models listed, the upload page shows a Model menu (the first is marked default; a maker's choice is remembered in their browser), and the server refuses any model not on the list. The server log names the model that answered. With Claude, a request that a safety check declines is re-run on an earlier model of the same line (Opus 5.5 → Opus 5 or 4.8, Sonnet 5.5 → Sonnet 5) even if that model isn't listed; this is rare for assembly manuals and shows in the log. A listed model must read images and support structured JSON output and an effort/reasoning setting; for OpenAI it must also accept images at `detail: "original"`, or the cropped drawings won't line up. Try a new model on a real manual before listing it.
+**Models.** Left out, the model lists are `claude-opus-5-5` and `gpt-6-astra`. With two or more models listed, the upload page shows a Model menu (the first is marked default; a maker's choice is remembered in their browser), and the server refuses any model not on the list. For a paid launch, list one model per provider so the menu stays hidden. The server log names the model that answered. With Claude, a request that a safety check declines is re-run on an earlier model of the same line (Opus 5.5 → Opus 5 or 4.8, Sonnet 5.5 → Sonnet 5) even if that model isn't listed; this is rare for assembly manuals and shows in the log. A listed model must read images and support structured JSON output and an effort/reasoning setting; for OpenAI it must also accept images at `detail: "original"`, or the cropped drawings won't line up. Try a new model on a real manual before listing it.
 
-Add a person by adding a `name:code` pair; remove the pair to revoke them. Restart the server after editing. The server log shows who made each guide and its token use.
+**Credits.** A credit is spent once the request is valid (signed in, photos readable, model listed) and before the AI call. It is refunded when the AI call fails or the result isn't a manual. An account can spend at most 20 credits in a rolling 24 hours (`DAILY_GUIDES` in `server.mjs`). The server log shows the user id, time and token use of each guide.
+
+### Supabase
+
+1. Create a project. Take `SUPABASE_URL` and the anon key from Project Settings, API.
+2. Open the SQL editor and run `db/schema.sql` once. It creates the `billing` schema (wallets, ledger, `grant_credits`, `spend_credit`) and revokes access from `public`, so the browser can't touch it. Don't run it twice.
+3. Set `DATABASE_URL` to the **session pooler** connection string (Project Settings, Database), not the direct one. The server connects without extra SSL options; check at the first deploy that the connection works, and if it is refused for SSL, add the SSL setting the pooler asks for.
+4. Authentication, URL Configuration: set Site URL to `PUBLIC_URL` (`http://localhost:4318` locally) and add the same address to the redirect URLs. The email link sends makers back there.
+5. For launch, set custom SMTP. The built-in sender allows only a few emails an hour.
+
+### Stripe (test mode first)
+
+1. Create one Product with a one-time price per pack. Put the price ids in `PACKS`, e.g. `price_abc:5,price_def:15`.
+2. Put the test secret key in `STRIPE_SECRET_KEY`.
+3. For local work, forward webhooks to the server and use the signing secret it prints as `STRIPE_WEBHOOK_SECRET`:
+
+```sh
+stripe listen --forward-to localhost:4318/api/stripe
+```
+
+4. Pay with Stripe's test card `4242 4242 4242 4242`. The balance on the page goes up when the webhook arrives.
+
+Each purchase is credited once, even if Stripe sends the notice twice.
+
+### Gifting credits
+
+Run this in the Supabase SQL editor. The last argument must be unique; reusing it does nothing and returns null.
+
+```sql
+select billing.grant_credits('<user id>', 3, 'gift', 'gift:<anything unique>');
+```
+
+The user id is in Authentication, Users. It returns the new balance.
 
 ## Cost
 
-Each guide is one AI call, paid from the API key in `.env.local`. The upload page tells makers that the site owner pays, with the figure below for the model they picked.
+Each guide is one AI call, paid from the API key. The table is the owner's cost per guide, useful for setting pack prices; makers pay in credits.
 
 | Model | List price (per 1M tokens in / out) | Measured: 2-page cabinet manual | Cost per guide |
 |---|---|---|---|
@@ -54,17 +101,27 @@ Each guide is one AI call, paid from the API key in `.env.local`. The upload pag
 - Cost grows with pages: each photo adds input tokens and each step adds output (thinking is billed as output). A 12-page manual costs several times a 2-page one.
 - The `gpt-6-astra` figure assumes the same token counts as Claude; photos sent at original size may use more input tokens. The first real run will tell.
 - The server log prints each guide's token use (`in … out …`), so you can work out real costs from it.
-- Requests the server turns away itself (wrong access code, unlisted model, unreadable photos) never reach the AI and cost nothing. For requests a safety check declines, see Anthropic's [how refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
+- Requests the server turns away itself (not signed in, no credits, unlisted model, unreadable photos) never reach the AI and cost nothing. For requests a safety check declines, see Anthropic's [how refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
+
+## Deploying
+
+Run `node server.mjs` on a host that allows request bodies over 4.5 MB and requests of about a minute. Set `HOST=0.0.0.0` and every variable above in the host's dashboard (live Stripe keys only at launch). Set `PUBLIC_URL` to the real domain, and Supabase's Site URL and redirect URLs to the same domain.
+
+In Stripe, add a webhook endpoint `https://<domain>/api/stripe` for the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Its signing secret goes in `STRIPE_WEBHOOK_SECRET`. Then repeat the test-mode purchase on the deployed site before switching to live keys.
 
 ## Hosting
 
-The Vercel project serves `public/` as static files only (`vercel.json`, `.vercelignore`): the upload page, the example guide and the demo. The AI service isn't hosted there, so on that site the code check and Make step say the service isn't available. Vercel functions take request bodies of about 4.5 MB and have a time limit, while a guide upload can be bigger and take about a minute; host `server.mjs` somewhere that allows both.
+The Vercel project serves `public/` as static files only (`vercel.json`, `.vercelignore`): the upload page, the example guide and the demo. The service isn't hosted there, so on that site nobody can sign in or make a guide. Vercel functions take request bodies of about 4.5 MB and have a time limit, and the free plan forbids commercial use; host `server.mjs` somewhere else.
 
 ## The service
 
-- `lib/convert.mjs`: the access-code check and the one AI call (Claude or OpenAI, structured JSON). `npm test` checks the OpenAI path against a fake server.
-- `server.mjs`: local server for `public/`, `POST /api/convert` and `GET /api/ai` (the provider and its allowed models), bound to 127.0.0.1.
-- `public/index.html`, `app.js`, `site.css`: the upload page; resizes photos, calls the API, crops the drawings, builds the guide.
+- `lib/convert.mjs`: the one AI call (Claude or OpenAI, structured JSON), and the credit spend and refund around it. `npm test` checks the OpenAI path against a fake server.
+- `lib/auth.mjs`: checks the sign-in token with Supabase.
+- `lib/wallet.mjs`: the credit balance, spend and grant over `db/schema.sql`.
+- `lib/pay.mjs`: Stripe Checkout and the webhook that credits a purchase.
+- `db/schema.sql`: the `billing` schema in Postgres.
+- `server.mjs`: serves `public/` and the API (`/api/config`, `/api/me`, `/api/convert`, `/api/checkout`, `/api/stripe`), bound to `HOST` (127.0.0.1 unless set).
+- `public/index.html`, `app.js`, `site.css`: the upload page; signs in, resizes photos, calls the API, crops the drawings, builds the guide.
 - `public/guide.html`: the guide viewer and template; the downloaded guide is this file with the data filled in.
 - `public/example/cabinet.html`: a guide this service made from two phone photos of the drawer-cabinet manual.
 
