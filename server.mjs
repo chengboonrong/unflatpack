@@ -82,12 +82,13 @@ async function route(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (url.pathname === "/api/config") {
     if (req.method !== "GET") return send(res, 405, '{"error":"method"}');
+    let packs = [];
     try {
-      return json(res, [200, { ai: PROVIDER, models: MODELS, auth: { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_ANON_KEY }, packs: await pay.packs() }]);
+      packs = await pay.packs();
     } catch (e) {
-      console.error(`[config] packs failed: ${e.message}`);
-      return json(res, BUSY);
+      console.error(`[stripe] packs: ${e.message}`); // sign-in and guides still work; the page shows no packs
     }
+    return json(res, [200, { ai: PROVIDER, models: MODELS, auth: { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_ANON_KEY }, packs }]);
   }
   if (url.pathname === "/api/me") {
     if (req.method !== "GET") return send(res, 405, '{"error":"method"}');
@@ -134,7 +135,11 @@ async function route(req, res) {
     } catch {
       return send(res, 400, convert ? '{"error":"photos"}' : '{"error":"pack"}');
     }
-    if (convert) return json(res, await handle(body, user, w));
+    if (convert) {
+      const ac = new AbortController(); // the maker closed the page: cancel the AI call, refund the credit
+      res.on("close", () => { if (!res.writableFinished) ac.abort(); });
+      return json(res, await handle(body, user, w, ac.signal));
+    }
     try {
       return json(res, await pay.checkout(user, body?.pack));
     } catch (e) {
