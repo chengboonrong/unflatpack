@@ -6,6 +6,7 @@
     "dev": "node server.mjs",
     "demo:build": "node demo/drawer-cabinet/build.mjs",
     "demo:check": "node demo/drawer-cabinet/check.mjs",
+    "guide:build": "node guide/build.mjs",
     "test": "node --test lib/*.test.mjs"
   },
   "dependencies": {
