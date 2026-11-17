@@ -95,7 +95,8 @@ async function route(req, res) {
     let user;
     try {
       user = await userFrom(req.headers.authorization);
-    } catch {
+    } catch (e) {
+      console.error(`[auth] ${e.message}`);
       return json(res, BUSY);
     }
     if (!user) return send(res, 401, '{"error":"auth"}');
@@ -122,7 +123,8 @@ async function route(req, res) {
     let user;
     try {
       user = await userFrom(req.headers.authorization);
-    } catch {
+    } catch (e) {
+      console.error(`[auth] ${e.message}`);
       return json(res, BUSY);
     }
     if (!user) return send(res, 401, '{"error":"auth"}');
