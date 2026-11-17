@@ -95,6 +95,10 @@ A log line `refund failed refund:<id>: …` means a guide failed and the databas
 select billing.grant_credits(user_id, 1, 'refund', 'refund:<id>') from billing.ledger where ref = 'spend:<id>';
 ```
 
+## Checks
+
+CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`. Three jobs run side by side. One scans the whole git history for secrets with gitleaks. One runs ESLint (`npm run lint`). One runs the unit tests (`npm test`), the demo check (`npm run demo:check`) and a smoke test (`npm run smoke`). The smoke test starts `server.mjs` with placeholder settings, loads the pages, and checks that the API refuses signed-out calls. It needs no keys and reaches no outside service. Run the same commands locally before pushing. For secrets, run `gitleaks git . --redact`.
+
 ## Cost
 
 Each guide is one AI call, paid from the API key. The table is the owner's cost per guide, useful for setting pack prices; makers pay in credits.

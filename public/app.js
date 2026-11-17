@@ -287,6 +287,7 @@
   addEventListener("beforeunload", (e) => { if (busy) e.preventDefault(); });
 
   $("[data-download]").onclick = () => {
+    // eslint-disable-next-line no-control-regex -- control characters are not allowed in file names
     const name = (title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").trim().slice(0, 60) || "guide") + ".html";
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([html], { type: "text/html" })), download: name });
     document.body.append(a);

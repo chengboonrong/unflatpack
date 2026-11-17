@@ -7,7 +7,9 @@
     "demo:build": "node demo/drawer-cabinet/build.mjs",
     "demo:check": "node demo/drawer-cabinet/check.mjs",
     "guide:build": "node guide/build.mjs",
-    "test": "node --test lib/*.test.mjs"
+    "test": "node --test lib/*.test.mjs",
+    "lint": "eslint .",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.7.0",
@@ -16,6 +18,9 @@
     "stripe": "23.1.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.14"
+    "@electric-sql/pglite": "0.5.14",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.14.0",
+    "globals": "17.14.0"
   }
 }
