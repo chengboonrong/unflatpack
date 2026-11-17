@@ -5,8 +5,8 @@
   const I18N = {
     zh: {
       other: "English", name: "照着装",
-      h1: "把纸质组装说明书，变成一步一步的手机教程",
-      lead: "拍下说明书的每一页，就能得到一份在手机上好用的教程：每一步配上原说明书的图、中英文说明和这一步要用的零件。",
+      h1: "把纸质组装说明书，变成会动的手机教程",
+      lead: "拍下说明书的每一页，就能得到一份在手机上好用的教程：每一步都有动画，演示零件怎么装到一起，配上中英文说明和这一步要用的零件。",
       example: "看一个示例",
       demo: "看动画演示",
       s1: "登录", s1p: "我们会把登录链接发到你的邮箱。第一份教程免费。", s1b: "发送登录链接",
@@ -28,8 +28,8 @@
     },
     en: {
       other: "中文", name: "Follow Along",
-      h1: "Turn a paper assembly manual into a step-by-step phone guide",
-      lead: "Photograph each page of the manual and get a guide that works on a phone: every step with the manual's own drawing, words in Chinese and English, and the parts that step needs.",
+      h1: "Turn a paper assembly manual into an animated phone guide",
+      lead: "Photograph each page of the manual and get a guide that works on a phone: every step animated, with the parts going together, words in Chinese and English, and the parts that step needs.",
       example: "See an example",
       demo: "Animated demo (Chinese)",
       s1: "Sign in", s1p: "We'll email you a sign-in link. Your first guide is free.", s1b: "Email me a link",
@@ -183,7 +183,6 @@
   const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
   const jpeg = (c, q) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("encode"))), "image/jpeg", q));
   const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
-  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
   // The model reads up to 2576 px on the long edge and about 3.75 MP; staying inside keeps its boxes in our pixels.
   async function prep(file) {
@@ -204,70 +203,10 @@
   }
 
   async function build(g) {
-    const loaded = new Map();
-    async function crop(f, edge, tight) {
-      const p = f && photos[f.photo - 1];
-      if (!p) return null;
-      if (!loaded.has(f.photo)) loaded.set(f.photo, decode(p.url));
-      const img = await loaded.get(f.photo);
-      const pad = Math.round(Math.max(p.w, p.h) * 0.006);
-      const x0 = clamp(Math.min(f.x0, f.x1) - pad, 0, p.w), x1 = clamp(Math.max(f.x0, f.x1) + pad, 0, p.w);
-      const y0 = clamp(Math.min(f.y0, f.y1) - pad, 0, p.h), y1 = clamp(Math.max(f.y0, f.y1) + pad, 0, p.h);
-      const w = x1 - x0, h = y1 - y0;
-      if (w < 16 || h < 16) return null;
-      const s = Math.min(1, edge / Math.max(w, h));
-      const c = canvas(Math.round(w * s), Math.round(h * s));
-      const ctx = c.getContext("2d");
-      ctx.drawImage(img, x0, y0, w, h, 0, 0, c.width, c.height);
-      whiten(ctx, c.width, c.height);
-      const t = tight ? ink(ctx, c.width, c.height) : null;
-      const url = (t || c).toDataURL("image/jpeg", 0.86);
-      c.width = c.height = 0;
-      return url;
-    }
-    const out = { title: g.title, tools: g.tools, warnings: g.warnings, notes: g.notes, parts: [], steps: [] };
-    for (const p of g.parts) out.parts.push({ code: p.code, qty: p.qty, name: p.name, img: await crop(p.figure, 480, true) });
-    for (const s of g.steps) out.steps.push({ number: s.number, title: s.title, text: s.text, tip: s.tip, uses: s.uses, img: await crop(s.figure, 1400) });
     const tpl = await (await fetch("guide.html", { cache: "no-store" })).text();
     if (!tpl.includes(MARK)) throw new Error("failed");
-    const data = JSON.stringify(out).replace(/</g, "\\u003c");
+    const data = JSON.stringify(g).replace(/</g, "\\u003c");
     return tpl.replace(MARK, () => `<script type="application/json" id="guide-data">${data}</script>`);
-  }
-
-  // Photographed paper comes out grey or yellow: take the brightest 40% of pixels as the paper and scale each channel so it reads white.
-  // ponytail: one white point per crop; a hand shadow across a drawing stays darker than the rest.
-  function whiten(ctx, w, h) {
-    const d = ctx.getImageData(0, 0, w, h), p = d.data, lum = (k) => (p[k] * 77 + p[k + 1] * 150 + p[k + 2] * 29) >> 8;
-    const hist = new Uint32Array(256);
-    for (let k = 0; k < p.length; k += 4) hist[lum(k)]++;
-    let need = w * h * 0.4, cut = 255;
-    while (cut > 0 && (need -= hist[cut]) > 0) cut--;
-    let r = 0, g = 0, b = 0, n = 0;
-    for (let k = 0; k < p.length; k += 4) if (lum(k) >= cut) { r += p[k]; g += p[k + 1]; b += p[k + 2]; n++; }
-    if (!n) return;
-    const gr = (250 * n) / r, gg = (250 * n) / g, gb = (250 * n) / b;
-    if (Math.max(gr, gg, gb) > 2.5) return;
-    for (let k = 0; k < p.length; k += 4) { p[k] *= gr; p[k + 1] *= gg; p[k + 2] *= gb; }
-    ctx.putImageData(d, 0, 0);
-  }
-
-  // Parts-list boxes come back as whole cells with a tiny drawing inside: cut to the ink, ignoring the cell's border band.
-  function ink(ctx, w, h) {
-    const p = ctx.getImageData(0, 0, w, h).data, m = Math.round(Math.min(w, h) * 0.1);
-    let x0 = w, y0 = h, x1 = -1, y1 = -1;
-    for (let y = m; y < h - m; y++)
-      for (let x = m; x < w - m; x++) {
-        const k = (y * w + x) * 4;
-        if ((p[k] * 77 + p[k + 1] * 150 + p[k + 2] * 29) >> 8 < 150) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      }
-    if (x1 < 0 || (x1 - x0) * (y1 - y0) < w * h * 0.01) return null;
-    const pad = Math.round(Math.min(w, h) * 0.04);
-    x0 = x0 <= m ? 0 : x0 - pad; y0 = y0 <= m ? 0 : y0 - pad;
-    x1 = x1 >= w - m - 1 ? w : x1 + pad; y1 = y1 >= h - m - 1 ? h : y1 + pad;
-    const side = Math.max(x1 - x0, y1 - y0), s = Math.min(1, 240 / side);
-    const c = canvas(Math.round((x1 - x0) * s), Math.round((y1 - y0) * s));
-    c.getContext("2d").drawImage(ctx.canvas, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
-    return c;
   }
 
   const CACHE = "mg-last", KEY = "/__last-guide";
