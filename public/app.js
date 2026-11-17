@@ -184,7 +184,7 @@
   const jpeg = (c, q) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("encode"))), "image/jpeg", q));
   const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
 
-  // The model reads up to 2576 px on the long edge and about 3.75 MP; staying inside keeps its boxes in our pixels.
+  // The model reads up to 2576 px on the long edge and about 3.75 MP; staying inside means it sees the whole photo, not a downscaled copy.
   async function prep(file) {
     const src = URL.createObjectURL(file);
     try {
