@@ -25,7 +25,7 @@
       steps: "Steps", uses: "Parts for this step", figure: "Assembly animation",
       stage: "Assembly animation. Tap to replay this step; use the arrow keys to change steps.", scrub: "Progress of this step's animation",
       foot: "Made from photos of the paper manual; the animations are not to scale. If anything differs, follow the paper manual.",
-      colon: ": ", list: ", ", gap: " ",
+      colon: ": ", list: ", ", gap: " · ",
     },
   };
   const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} };
