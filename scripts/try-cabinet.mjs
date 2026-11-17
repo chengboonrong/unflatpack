@@ -129,8 +129,18 @@ async function main() {
   let ok = true;
   for (let i = 1; i <= runs; i++) {
     const t0 = Date.now();
-    const { guide, usage, model } = await convert(photos, MODELS[0]);
     const label = `run ${i}`;
+    let out;
+    try {
+      out = await convert(photos, MODELS[0]);
+    } catch (e) {
+      console.log(`${label}  convert failed: ${e.code || e.message} · ${e.cause?.message}`);
+      if (e.answer) writeFileSync(join(ROOT, "out", `cabinet-run-${i}.txt`), e.answer);
+      failAll("convert failed").forEach((r) => console.log(`${label}  FAIL  ${r.item}`));
+      ok = false;
+      continue;
+    }
+    const { guide, usage, model } = out;
     console.log(`${label}  ${((Date.now() - t0) / 1000).toFixed(1)} s  in ${usage?.input_tokens ?? "?"} / out ${usage?.output_tokens ?? "?"} tokens  ${model}`);
     const c = checkScene(guide);
     const base = join(ROOT, "out", `cabinet-run-${i}`);
