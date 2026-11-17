@@ -152,6 +152,7 @@ body.iso{background:var(--ground);color:var(--ink);font:17px/1.7 -apple-system,"
 .cab-uses li{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}
 .cab-uses .cab-q{min-width:2.2em;font-weight:800}
 .cab-uses b,.cab-parts b{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 4px;border:1.5px solid var(--ink);border-radius:6px;font-size:15px;font-weight:800}
+.cab-uses b:empty,.cab-parts b:empty{border-color:transparent}
 .cab-body{margin:14px 0 0;max-width:36em}
 .cab-tip{display:flex;gap:10px;margin:12px 0 0;max-width:38em;color:var(--sub);font-size:15px;line-height:1.65}
 .cab-tip .cab-ico{width:20px;height:20px;margin-top:2px;color:var(--ink)}
@@ -2535,7 +2536,7 @@ return makeGuide;})();
       steps: "Steps", uses: "Parts for this step", figure: "Assembly animation",
       stage: "Assembly animation. Tap to replay this step; use the arrow keys to change steps.", scrub: "Progress of this step's animation",
       foot: "Made from photos of the paper manual; the animations are not to scale. If anything differs, follow the paper manual.",
-      colon: ": ", list: ", ", gap: " ",
+      colon: ": ", list: ", ", gap: " · ",
     },
   };
   const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} };
