@@ -113,7 +113,7 @@ Each guide is one AI call, paid from the API key. The table is the owner's cost 
 
 ## Deploying
 
-Run `node server.mjs` on a host that allows request bodies over 4.5 MB and whose request/response timeout exceeds the longest conversion (a 12-page manual can take several minutes). Set `HOST=0.0.0.0` and every variable above in the host's dashboard (live Stripe keys only at launch). Set `PUBLIC_URL` to the real domain, and Supabase's Site URL and redirect URLs to the same domain.
+Run `node server.mjs` on a host that allows request bodies over 4.5 MB and a response time of at least 10 minutes: a 2-page manual takes about 4–5 minutes, and longer manuals take more. Cloudflare's proxy and quick tunnels cut a response off at about 100 s, so use localhost or a host without that limit. Set `HOST=0.0.0.0` and every variable above in the host's dashboard (live Stripe keys only at launch). Set `PUBLIC_URL` to the real domain, and Supabase's Site URL and redirect URLs to the same domain.
 
 In Stripe, add a webhook endpoint `https://<domain>/api/stripe` for the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Its signing secret goes in `STRIPE_WEBHOOK_SECRET`. Then repeat the test-mode purchase on the deployed site before switching to live keys. Live mode needs its own webhook endpoint: add the same endpoint and events in live mode and replace `STRIPE_WEBHOOK_SECRET` with that endpoint's signing secret. A wrong secret shows in the log as `[stripe] bad webhook signature`, and purchases aren't credited until it is fixed.
 
