@@ -51,7 +51,7 @@ PORT=4318
 
 Only the keys the page may see are `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Everything else stays on the server. Prices and currency live in Stripe only; `PACKS` just says how many credits each price id is worth. The upload page names whichever AI provider is set in its privacy line. Photos are never stored.
 
-**Models.** Left out, the model lists are `claude-opus-5-5` and `gpt-6-astra`. With two or more models listed, the upload page shows a Model menu (the first is marked default; a maker's choice is remembered in their browser), and the server refuses any model not on the list. For a paid launch, list one model per provider so the menu stays hidden. The server log names the model that answered. With Claude, a request that a safety check declines is re-run on an earlier model of the same line (Opus 5.5 → Opus 5 or 4.8, Sonnet 5.5 → Sonnet 5) even if that model isn't listed; this is rare for assembly manuals and shows in the log. A listed model must read images and support structured JSON output and an effort/reasoning setting; for OpenAI it must also accept images at `detail: "original"`, or the cropped drawings won't line up. Try a new model on a real manual before listing it.
+**Models.** Left out, the model lists are `claude-opus-5-5` and `gpt-6-astra`. With two or more models listed, the upload page shows a Model menu (the first is marked default; a maker's choice is remembered in their browser), and the server refuses any model not on the list. For a paid launch, list one model per provider so the menu stays hidden. The server log names the model that answered. With Claude, a request that a safety check declines is re-run on an earlier model of the same line (Opus 5.5 → Opus 5 or 4.8, Sonnet 5.5 → Sonnet 5) even if that model isn't listed; this is rare for assembly manuals and shows in the log. A listed model must read images and support an effort/reasoning setting. Claude gets the scene format as text in its instructions and the server checks every answer; an OpenAI model must also support strict structured JSON output and accept images at `detail: "original"`. Try a new model on a real manual before listing it.
 
 **Credits.** A credit is spent once the request is valid (signed in, photos readable, model listed) and before the AI call. It is refunded when the AI call fails, the maker closes the page before the guide is back, or the result isn't a manual. Daily cap: 20 guides started per rolling 24 hours (refunded ones count too; `DAILY_GUIDES` in `server.mjs`). The server log shows the user id, time and token use of each guide.
 
@@ -129,8 +129,8 @@ The Vercel project serves `public/` as static files only (`vercel.json`, `.verce
 - `lib/pay.mjs`: Stripe Checkout and the webhook that credits a purchase.
 - `db/schema.sql`: the `billing` schema in Postgres.
 - `server.mjs`: serves `public/` and the API (`/api/config`, `/api/me`, `/api/convert`, `/api/checkout`, `/api/stripe`), bound to `HOST` (127.0.0.1 unless set).
-- `public/index.html`, `app.js`, `site.css`: the upload page; signs in, resizes photos, calls the API, crops the drawings, builds the guide.
-- `public/guide.html`: the guide viewer and template; the downloaded guide is this file with the data filled in.
+- `public/index.html`, `app.js`, `site.css`: the upload page; signs in, resizes photos, calls the API, and fills the scene the AI returns into the guide template.
+- `public/guide.html`: the animated guide viewer and template, generated from `guide/` by `npm run guide:build`; the downloaded guide is this file with the scene filled in.
 - `public/example/cabinet.html`: a guide this service made from two phone photos of the drawer-cabinet manual.
 
 ## The demo: drawer-cabinet tutorial
