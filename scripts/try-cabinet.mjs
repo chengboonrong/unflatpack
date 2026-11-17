@@ -36,6 +36,15 @@ function sidePanelRanges(scene, step) {
   return [...byGroup.values()].sort((a, b) => a[0] - b[0]);
 }
 
+// The scene inside a downloaded guide; the guide already holds a checked scene, with the step numbers `n` the server added.
+export function sceneFromGuide(html) {
+  const m = /id="guide-data">([\s\S]*?)<\/script>/.exec(html);
+  if (!m) return null;
+  const d = JSON.parse(m[1]);
+  for (const st of d.steps ?? []) delete st.n;
+  return d;
+}
+
 export function checklist(scene) {
   const out = [];
   const item = (name, fn) => {
@@ -92,9 +101,9 @@ async function main() {
   if (at >= 0) {
     const file = args[at + 1];
     if (!file) { console.error("--check needs a guide.html"); return 2; }
-    const m = /id="guide-data">([\s\S]*?)<\/script>/.exec(readFileSync(file, "utf8"));
-    if (!m) { console.error("no guide-data in that file"); return 2; }
-    const c = checkScene(JSON.parse(m[1]));
+    const raw = sceneFromGuide(readFileSync(file, "utf8"));
+    if (!raw) { console.error("no guide-data in that file"); return 2; }
+    const c = checkScene(raw);
     if (!c.ok) { console.log(`checkScene rejected: ${c.reason}`); failAll(c.reason).forEach((r) => console.log(`FAIL  ${r.item}`)); return 1; }
     return report("check", c.scene).every((r) => r.pass) ? 0 : 1;
   }
