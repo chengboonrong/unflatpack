@@ -63,6 +63,7 @@ export function checklist(scene) {
     return [ok, `part "2" x-ranges ${r.map((x) => `[${x[0].toFixed(1)}, ${x[1].toFixed(1)}]`).join(" ")}`];
   }));
 
+  // "From above" is checked in the product frame, which is right while step 4 is upright (it is for this cabinet).
   item("step 4: plugs from above", onStep("4", (s) => {
     const plugs = s.moves.filter((m) => shapes.get(m.shape)?.part === "E");
     if (!plugs.length) return [false, 'no move of a part "E" shape'];
