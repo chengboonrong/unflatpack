@@ -2678,6 +2678,7 @@ return makeGuide;})();
         const [dx, dy] = K.iso(it.offset, P).map((v, i) => v - K.iso([0, 0, 0], P)[i]);
         if (dx || dy) it.el.setAttribute("transform", `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
         else it.el.removeAttribute("transform");
+        if (it.hold) K.holdStill(it.el, [dx, dy]); // screws: keep the shank clip still so the screw sinks into its hole
       }
     }
     const { order } = S.orderOf(scene.items, V, fixed.concat(S.edgesOf(scene.items, V, true)));
