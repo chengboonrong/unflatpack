@@ -20,16 +20,20 @@ const missing = (printed) => `no step printed "${printed}"`;
 // Step 1 as drawn: the end box of every item of a part "2" instance, after pose and layout (the renderer's own maths).
 function sidePanelRanges(scene, step) {
   const sc = makeGuide(scene).makeScene(step.n, K, G);
-  const part = new Map(scene.shapes.map((s) => [s.id, s.part]));
-  const byPart = new Map();
-  for (const it of sc.items) {
-    const m = /^(.*)#(\d+)(\..*)?$/.exec(it.id);
-    if (!m || part.get(m[1]) !== "2") continue;
-    // One physical part = same part code and instance index; its x-range is the union of its pieces.
-    const r = byPart.get(m[2]) ?? [Infinity, -Infinity];
-    byPart.set(m[2], [Math.min(r[0], it.box[0]), Math.max(r[1], it.box[3])]);
-  }
-  return [...byPart.values()].sort((a, b) => a[0] - b[0]);
+  const part2 = new Set(scene.shapes.filter((s) => s.part === "2").map((s) => s.id));
+  const boxes = sc.items.filter((it) => part2.has(/^(.*)#\d+(\..*)?$/.exec(it.id)?.[1])).map((it) => it.box);
+  // A physical panel = part "2" boxes that touch or overlap on all three axes (1 mm; boxes are in mm, scene units * MM = 1/2.5).
+  const TOL = 1 / 2.5;
+  const grp = boxes.map((_, i) => i);
+  const root = (i) => (grp[i] === i ? i : (grp[i] = root(grp[i])));
+  const near = (a, b) => [0, 1, 2].every((k) => a[k] <= b[k + 3] + TOL && b[k] <= a[k + 3] + TOL);
+  boxes.forEach((a, i) => boxes.forEach((b, j) => { if (j > i && near(a, b)) grp[root(j)] = root(i); }));
+  const byGroup = new Map();
+  boxes.forEach((b, i) => {
+    const r = byGroup.get(root(i)) ?? [Infinity, -Infinity];
+    byGroup.set(root(i), [Math.min(r[0], b[0]), Math.max(r[1], b[3])]);
+  });
+  return [...byGroup.values()].sort((a, b) => a[0] - b[0]);
 }
 
 export function checklist(scene) {
