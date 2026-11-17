@@ -16,16 +16,16 @@
       steps: "选择步骤", uses: "这一步用到的零件", figure: "组装动画",
       stage: "组装动画。点一下重播这一步，左右方向键换步骤。", scrub: "这一步动画的进度",
       foot: "根据纸质说明书的照片生成，动画的比例为示意。如有出入，以纸质说明书为准。",
-      colon: "：", list: "、",
+      colon: "：", list: "、", gap: "　",
     },
     en: {
-      guide: "Assembly guide", sub: (n) => `Assembly guide · ${n} steps`, other: "中文",
+      guide: "Assembly guide", sub: (n) => `Assembly guide · ${n} ${n === 1 ? "step" : "steps"}`, other: "中文",
       prev: "Back", next: "Next", replay: "Replay", parts: "Parts", first: "Before you start", tools: "Tools", notes: "About this guide",
       step: (n) => `Step ${n}`, printed: (p) => `Step ${p} in the manual`, status: (i, n, t) => `Step ${i} of ${n}: ${t}`,
       steps: "Steps", uses: "Parts for this step", figure: "Assembly animation",
       stage: "Assembly animation. Tap to replay this step; use the arrow keys to change steps.", scrub: "Progress of this step's animation",
       foot: "Made from photos of the paper manual; the animations are not to scale. If anything differs, follow the paper manual.",
-      colon: ": ", list: ", ",
+      colon: ": ", list: ", ", gap: " ",
     },
   };
   const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} };
@@ -184,7 +184,7 @@
     const p = Math.round((tt / scene.duration) * 1000);
     scrub.value = String(p);
     scrub.style.setProperty("--p", `${p / 10}%`);
-    readout.textContent = scene.counts.map((c) => `${tx(c.label)} ${c.base + c.ids.filter((id) => arrived(id, tt)).length}/${c.total}`).join("　");
+    readout.textContent = scene.counts.map((c) => `${tx(c.label)} ${c.base + c.ids.filter((id) => arrived(id, tt)).length}/${c.total}`).join(T[lang].gap);
   }
 
   function arrived(id, tt) {
@@ -249,6 +249,10 @@
   theme();
   root.hidden = text.foot.parentElement.hidden = false;
   chrome();
-  load(1);
+  try { load(1); } catch {
+    root.hidden = text.foot.parentElement.hidden = text.list.hidden = true;
+    document.querySelector(".cab-empty").hidden = false;
+    return;
+  }
   run();
 })();
