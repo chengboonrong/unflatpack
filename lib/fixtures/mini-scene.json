@@ -1,0 +1,119 @@
+{
+  "is_manual": true,
+  "title": { "zh": "小书架", "en": "Small shelf unit" },
+  "tools": [{ "zh": "十字螺丝刀", "en": "Cross-head screwdriver" }],
+  "warnings": [],
+  "notes": [],
+  "parts": [
+    { "code": "1", "qty": "2", "name": { "zh": "侧板", "en": "Side panel" } },
+    { "code": "2", "qty": "1", "name": { "zh": "层板", "en": "Shelf" } },
+    { "code": "3", "qty": "1", "name": { "zh": "门板", "en": "Door" } },
+    { "code": "A", "qty": "4", "name": { "zh": "螺丝", "en": "Screw" } }
+  ],
+  "shapes": [
+    {
+      "id": "side_panel", "part": "1", "kind": "box",
+      "min": [0, 0, 0], "max": [18, 300, 600], "axis": "+z", "tone": "hi",
+      "count": 2, "step": [382, 0, 0],
+      "marks": [
+        { "kind": "slot", "face": "+x", "at": [100, 280], "size": [150, 3] },
+        { "kind": "hole", "face": "+x", "at": [40, 500], "size": [8, 8] },
+        { "kind": "outline", "face": "-x", "at": [10, 10], "size": [280, 580] }
+      ]
+    },
+    {
+      "id": "shelf", "part": "2", "kind": "box",
+      "min": [18, 0, 280], "max": [382, 300, 298], "axis": "+z", "tone": "hi",
+      "count": 1, "step": [0, 0, 0], "marks": []
+    },
+    {
+      "id": "door", "part": "3", "kind": "box",
+      "min": [18, 300, 20], "max": [382, 318, 580], "axis": "+z", "tone": "mid",
+      "count": 1, "step": [0, 0, 0], "marks": []
+    },
+    {
+      "id": "screw", "part": "A", "kind": "screw",
+      "min": [4, 40, 598], "max": [14, 50, 612], "axis": "+z", "tone": "lo",
+      "count": 4, "step": [0, 70, 0], "marks": []
+    }
+  ],
+  "steps": [
+    {
+      "printed": "1",
+      "title": { "zh": "放好侧板", "en": "Set the side panels" },
+      "text": { "zh": "把两块侧板并排放好。", "en": "Stand the two side panels next to each other." },
+      "tip": { "zh": "", "en": "" },
+      "uses": [{ "code": "1", "qty": 2 }],
+      "pose": "upright", "view": "three_quarter", "layout": "side_by_side",
+      "still": [],
+      "moves": [{
+        "shape": "side_panel", "first": 0, "last": 1,
+        "label": { "zh": "侧板", "en": "Side panels" }, "stagger": 0.3, "motion": "slide",
+        "keys": [{ "t": 0, "d": [0, 0, 300] }, { "t": 1.5, "d": [0, 0, 0] }],
+        "hinge": { "edge": "-x-y", "from_deg": 0 }
+      }]
+    },
+    {
+      "printed": "2a",
+      "title": { "zh": "装上层板", "en": "Add the shelf" },
+      "text": { "zh": "从前面把层板推入两块侧板之间。", "en": "Slide the shelf in from the front between the side panels." },
+      "tip": { "zh": "", "en": "" },
+      "uses": [{ "code": "2", "qty": 1 }],
+      "pose": "upright", "view": "three_quarter", "layout": "in_place",
+      "still": [{ "shape": "side_panel", "first": 0, "last": 1 }],
+      "moves": [{
+        "shape": "shelf", "first": 0, "last": 0,
+        "label": { "zh": "层板", "en": "Shelf" }, "stagger": 0, "motion": "slide",
+        "keys": [{ "t": 0, "d": [0, 300, 0] }, { "t": 1.8, "d": [0, 0, 0] }],
+        "hinge": { "edge": "-x-y", "from_deg": 0 }
+      }]
+    },
+    {
+      "printed": "2b",
+      "title": { "zh": "装上门板", "en": "Hang the door" },
+      "text": { "zh": "把门板装在左前边并合上。", "en": "Hang the door on the left front edge and close it." },
+      "tip": { "zh": "", "en": "" },
+      "uses": [{ "code": "3", "qty": 1 }],
+      "pose": "upright", "view": "three_quarter", "layout": "in_place",
+      "still": [
+        { "shape": "side_panel", "first": 0, "last": 1 },
+        { "shape": "shelf", "first": 0, "last": 0 }
+      ],
+      "moves": [{
+        "shape": "door", "first": 0, "last": 0,
+        "label": { "zh": "门板", "en": "Door" }, "stagger": 0, "motion": "hinge",
+        "keys": [],
+        "hinge": { "edge": "-x+y", "from_deg": 90 }
+      }]
+    },
+    {
+      "printed": "",
+      "title": { "zh": "拧紧螺丝", "en": "Fasten the screws" },
+      "text": { "zh": "把四颗螺丝从上方拧入。", "en": "Drive the four screws in from above." },
+      "tip": { "zh": "", "en": "" },
+      "uses": [{ "code": "A", "qty": 4 }],
+      "pose": "on_back", "view": "three_quarter", "layout": "in_place",
+      "still": [
+        { "shape": "side_panel", "first": 0, "last": 1 },
+        { "shape": "shelf", "first": 0, "last": 0 },
+        { "shape": "door", "first": 0, "last": 0 }
+      ],
+      "moves": [{
+        "shape": "screw", "first": 0, "last": 3,
+        "label": { "zh": "螺丝", "en": "Screws" }, "stagger": 0.3, "motion": "slide",
+        "keys": [{ "t": 0, "d": [0, 0, 200] }, { "t": 1.2, "d": [0, 0, 0] }],
+        "hinge": { "edge": "-x-y", "from_deg": 0 }
+      }]
+    },
+    {
+      "printed": "",
+      "title": { "zh": "完成", "en": "Done" },
+      "text": { "zh": "书架装好了。", "en": "The shelf unit is ready." },
+      "tip": { "zh": "", "en": "" },
+      "uses": [],
+      "pose": "upright", "view": "three_quarter", "layout": "in_place",
+      "still": [],
+      "moves": []
+    }
+  ]
+}
