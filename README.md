@@ -70,7 +70,7 @@ Only the keys the page may see are `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Every
 3. For local work, forward webhooks to the server and use the signing secret it prints as `STRIPE_WEBHOOK_SECRET`:
 
 ```sh
-stripe listen --forward-to 127.0.0.1:4318/api/stripe
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded --forward-to 127.0.0.1:4318/api/stripe
 ```
 
 4. Pay with Stripe's test card `4242 4242 4242 4242`. The balance on the page goes up when the webhook arrives.

@@ -22,7 +22,7 @@
       privacy: () => `只上传你有权分享的说明书。照片会发送给${{ claude: " Anthropic 的 Claude ", openai: " OpenAI 的 GPT " }[ai] || " AI 服务"}来生成教程，本站不保存照片。`,
       e_auth: "登录已失效，请重新登录。", e_credits: "教程次数用完了，购买后可继续。", e_limit: "今天做的教程已达上限，请明天再试。",
       e_pack: "这个套餐已不可用，请选择其他套餐。", e_email: "请输入有效的邮箱地址。", e_photos: "照片没能读取，请重新选择。", e_many: "最多 12 张照片，多出的没有加入。",
-      e_bad: "有照片无法读取，已跳过。请用 JPG 或 PNG 照片。", e_busy: "服务现在太忙，请过几分钟再试。", e_model: "这个模型现在不能用了，已换回默认模型，请再试一次。",
+      e_bad: "有照片无法读取，已跳过。请用 JPG 或 PNG 照片。", e_busy: "服务现在太忙，请过几分钟再试。", e_mails: "登录邮件发得太多了，请过一会儿再试。", e_model: "这个模型现在不能用了，已换回默认模型，请再试一次。",
       e_declined: "这些照片没能处理。请换几张清楚的说明书照片再试。", e_not_manual: "这些照片看起来不像组装说明书。",
       e_server: "服务暂时不可用，请稍后再试。", e_failed: "出了点问题，没能生成教程。请再试一次。",
     },
@@ -47,7 +47,7 @@
       e_limit: "That's the most guides for one day. Try again tomorrow.", e_pack: "That pack isn't available any more. Choose another.",
       e_email: "Enter a valid email address.", e_photos: "The photos couldn't be read. Choose them again.",
       e_many: "Up to 12 photos; the extra ones weren't added.", e_bad: "Some photos couldn't be read and were skipped. Use JPG or PNG photos.",
-      e_busy: "The service is busy. Try again in a few minutes.", e_model: "That model isn't available any more; the default is selected now. Try again.", e_declined: "These photos couldn't be processed. Try clearer photos of the manual.",
+      e_busy: "The service is busy. Try again in a few minutes.", e_mails: "Too many sign-in emails were sent. Try again later.", e_model: "That model isn't available any more; the default is selected now. Try again.", e_declined: "These photos couldn't be processed. Try clearer photos of the manual.",
       e_not_manual: "These photos don't look like an assembly manual.", e_server: "The service isn't available right now. Try again later.",
       e_failed: "Something went wrong and no guide was made. Try again.",
     },
@@ -299,7 +299,7 @@
     const b = e.submitter || $("[data-signin] button");
     b.disabled = true; err("auth");
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/" } }).catch(() => ({ error: true }));
-    if (error) err("auth", "e_busy"); else sentTo = email;
+    if (error) err("auth", error.status === 429 ? "e_mails" : "e_busy"); else sentTo = email; // 429: Supabase's email send limit
     b.disabled = false;
     state();
   };
