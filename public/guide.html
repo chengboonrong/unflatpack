@@ -2204,7 +2204,7 @@ function makeGuide(scene) {
     const take = (r, mv) => {
       const s = shapes.get(r.shape);
       for (let i = r.first; i <= r.last; i++) {
-        const it = { id: `${s.id}#${i}`, s, mv, phys: `${s.part || "#" + s.id}/${i}`, box: [...s.min, ...s.max].map((v, k) => (v + s.step[k % 3] * i) * MM) };
+        const it = { id: `${s.id}#${i}`, s, mv, box: [...s.min, ...s.max].map((v, k) => (v + s.step[k % 3] * i) * MM) };
         if (mv) {
           const dt = t0 + (i - r.first) * mv.stagger;
           if (mv.motion === "hinge") {
@@ -2223,16 +2223,17 @@ function makeGuide(scene) {
     st.moves.forEach((r) => take(r, r));
     const localAt = (it, t) => (it.hinge ? it.hinge(t) : { A: I3, b: it.keys ? offsetAt(it.keys, t) : [0, 0, 0] });
 
-    // Layout: one physical part (same part code, same instance) and whatever touches it move as a group.
+    // Layout: boxes that touch where they're assembled move as a group.
     // The group with the most still volume is the main body and stays; the rest line up beyond it along x.
     // Moving parts that dock into a group travel with it; moving parts that touch nothing are loose.
     const rest = insts.map((it) => boxOf({ A: m, b: [0, 0, 0] }, it.box));
     const up = insts.map((_, i) => i);
-    const root = (i) => (up[i] === i ? i : (up[i] = root(up[i])));
-    const touch = (a, b) => [0, 1, 2].every((k) => a[k] <= b[k + 3] + TOUCH && b[k] <= a[k + 3] + TOUCH);
+    const find = (u, i) => (u[i] === i ? i : (u[i] = find(u, u[i])));
+    const root = (i) => find(up, i);
+    const touch = (a, b, e = TOUCH) => [0, 1, 2].every((k) => a[k] <= b[k + 3] + e && b[k] <= a[k + 3] + e);
     // ponytail: O(n²) over a step's instances; fine for the few hundred a manual step shows.
     for (let i = 0; i < insts.length; i++) for (let j = i + 1; j < insts.length; j++)
-      if (insts[i].phys === insts[j].phys || touch(rest[i], rest[j])) up[root(j)] = root(i);
+      if (touch(rest[i], rest[j])) up[root(j)] = root(i);
     const groups = new Map();
     insts.forEach((it, i) => {
       if (!groups.has(root(i))) groups.set(root(i), { boxes: [], still: 0, vol: 0, shift: [0, 0, 0] });
@@ -2275,7 +2276,6 @@ function makeGuide(scene) {
 
     // ───────────────────────── items ─────────────────────────
     const items = [], movers = {}, counts = [];
-    const moving = new Set(insts.filter((it) => it.mv).map((it) => it.phys));
     // Marks on a piece's faces that lie on the instance's face, measured from that face's min corner and clamped to it.
     function marksSvg(it, b, X, P, V) {
       let out = "";
@@ -2340,7 +2340,7 @@ function makeGuide(scene) {
     }
 
     for (const it of insts) {
-      const lit = moving.has(it.phys);
+      const lit = !!it.mv;
       // ponytail: during a pose turn every item is redrawn as a prism each frame for the whole step;
       // if that's too slow on phones, fall back to a fade between the two poses.
       const dyn = turning || !!it.hinge;
@@ -2360,15 +2360,19 @@ function makeGuide(scene) {
       }
     }
 
-    // Live counts: one per move label, counting physical parts; each part arrives with its last piece.
+    // Live counts: one per move label, counting physical parts: that label's moving boxes that touch
+    // where they're assembled (1 mm) are one part, and each part arrives with its last piece.
+    const lk = insts.map((it) => it.mv && JSON.stringify(it.mv.label));
+    const part = insts.map((_, i) => i);
+    for (let i = 0; i < insts.length; i++) for (let j = i + 1; j < insts.length; j++)
+      if (lk[i] && lk[i] === lk[j] && touch(rest[i], rest[j], MM)) part[find(part, j)] = find(part, i);
     const byLabel = new Map();
-    for (const it of insts) {
-      if (!it.mv) continue;
-      const key = JSON.stringify(it.mv.label);
-      if (!byLabel.has(key)) byLabel.set(key, { label: it.mv.label, parts: new Map() });
-      const parts = byLabel.get(key).parts, had = parts.get(it.phys);
-      if (!had || it.span[1] > had.end) parts.set(it.phys, { id: it.keys ? it.id : it.itemId, end: it.span[1] });
-    }
+    insts.forEach((it, i) => {
+      if (!it.mv) return;
+      if (!byLabel.has(lk[i])) byLabel.set(lk[i], { label: it.mv.label, parts: new Map() });
+      const parts = byLabel.get(lk[i]).parts, p = find(part, i), had = parts.get(p);
+      if (!had || it.span[1] > had.end) parts.set(p, { id: it.keys ? it.id : it.itemId, end: it.span[1] });
+    });
     for (const { label, parts } of byLabel.values()) {
       const ids = [...parts.values()].map((p) => p.id);
       counts.push({ label, ids, total: ids.length, base: 0 });
