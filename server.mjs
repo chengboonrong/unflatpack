@@ -12,7 +12,7 @@ try {
   if (e.code !== "ENOENT") throw e;
 }
 
-const { handle, handleKey, PROVIDER, MODELS, KEY } = await import("./lib/convert.mjs");
+const { handle, PROVIDER, MODELS, KEY } = await import("./lib/convert.mjs");
 const REQUIRED = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_ANON_KEY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "PACKS", "PUBLIC_URL"];
 const missing = REQUIRED.filter((k) => !process.env[k]);
 const billing = missing.length < REQUIRED.length;
@@ -82,7 +82,7 @@ const SERVER = [500, { error: "server" }];
 
 async function route(req, res) {
   const url = new URL(req.url, "http://localhost");
-  if (url.pathname === "/api/config") {
+  if (url.pathname === "/api/config" || url.pathname === "/config.json") {
     if (req.method !== "GET") return send(res, 405, '{"error":"method"}');
     if (!billing) return json(res, [200, { auth: null }]);
     let packs = [];
@@ -92,14 +92,6 @@ async function route(req, res) {
       console.error(`[stripe] packs: ${e.message}`); // sign-in and guides still work; the page shows no packs
     }
     return json(res, [200, { ai: PROVIDER, models: MODELS, auth: { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_ANON_KEY }, packs }]);
-  }
-  if (url.pathname === "/api/convert-key") {
-    if (req.method !== "POST") return send(res, 405, '{"error":"method"}');
-    const raw = await readBody(req, MAX_BODY);
-    if (!raw) return send(res, 413, '{"error":"photos"}');
-    const ac = new AbortController();
-    res.on("close", () => { if (!res.writableFinished) ac.abort(); });
-    return json(res, await handleKey(JSON.parse(raw.toString("utf8")), ac.signal));
   }
   if (!billing && url.pathname.startsWith("/api/")) return send(res, 404, '{"error":"disabled"}');
   if (url.pathname === "/api/me") {

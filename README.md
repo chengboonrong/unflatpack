@@ -18,7 +18,7 @@ All 12 steps of the drawer-cabinet demo on a phone (50 s). Full-resolution video
 
 ## Run it
 
-With Node.js 26, run the app locally without any environment settings.
+Open [unflatpack on Vercel](https://unflatpack.vercel.app/) or run it locally with Node.js 26. No environment settings are needed for personal keys.
 
 ```sh
 npm ci
@@ -27,7 +27,11 @@ npm run dev        # http://127.0.0.1:4318/
 
 Choose OpenAI (`gpt-6-astra`), Anthropic Claude (`claude-sonnet-5-5`) or [Google Gemini](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash) (`gemini-3.6-flash`). Paste an API key with access to that model, add up to 12 photos and select **Make guide**. Your provider charges your account directly. No app account or credits are required.
 
-The key and photos pass through the Node server to the selected provider. The app clears the key after each attempt or provider change and never saves it in browser storage, logs or the downloaded guide. Use a server you trust. For remote hosting, use HTTPS, disable request-body logging and limit traffic to the unauthenticated `/api/convert-key` endpoint.
+Your browser sends the key and photos directly to the selected provider. Validation, preview and HTML export run locally. The app clears the key after each attempt or provider change and never saves it in browser storage or the downloaded guide. The last guide is cached on this device until you select **Start over**. Use a trusted browser and site, as page scripts and browser extensions may be able to read the key.
+
+### Static hosting on Vercel
+
+Import this repository into Vercel. The included `vercel.json` runs `npm ci` and `npm run build`, then publishes only `public/`. No functions, server keys, database or sign-in are needed. Leave API keys out of the deployment settings. To test the same build locally, run `npm ci && npm run build` and serve `public/` with any static HTTP server.
 
 ### Optional accounts and credits
 
@@ -123,24 +127,21 @@ Each guide is one AI call, paid from the API key. The table is the owner's cost 
 - The server log prints each guide's token use (`in … out …`), so you can work out real costs from it.
 - Requests the server turns away itself (not signed in, no credits, unlisted model, unreadable photos) never reach the AI and cost nothing. For requests a safety check declines, see Anthropic's [how refusals are billed](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#how-refusals-are-billed).
 
-## Deploying
+## Deploying the optional paid service
 
-Run `node server.mjs` on a host that allows request bodies over 4.5 MB and a response time of at least 10 minutes: a 2-page manual takes about 4–5 minutes, and longer manuals take more. Cloudflare's proxy and quick tunnels cut a response off at about 100 s, so use localhost or a host without that limit. Set `HOST=0.0.0.0` and, for paid accounts, the required settings above in the host's dashboard (live Stripe keys only at launch). Set `PUBLIC_URL` to the real domain, and Supabase's Site URL and redirect URLs to the same domain.
+Run `npm ci && npm run build`, then `node server.mjs` on a host that allows request bodies over 4.5 MB and a response time of at least 10 minutes: a 2-page manual takes about 4–5 minutes, and longer manuals take more. Cloudflare's proxy and quick tunnels cut a response off at about 100 s, so use localhost or a host without that limit. Set `HOST=0.0.0.0` and, for paid accounts, the required settings above in the host's dashboard (live Stripe keys only at launch). Set `PUBLIC_URL` to the real domain, and Supabase's Site URL and redirect URLs to the same domain.
 
 In Stripe, add a webhook endpoint `https://<domain>/api/stripe` for the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Its signing secret goes in `STRIPE_WEBHOOK_SECRET`. Then repeat the test-mode purchase on the deployed site before switching to live keys. Live mode needs its own webhook endpoint: add the same endpoint and events in live mode and replace `STRIPE_WEBHOOK_SECRET` with that endpoint's signing secret. A wrong secret shows in the log as `[stripe] bad webhook signature`, and purchases aren't credited until it is fixed.
 
-## Hosting
-
-The Vercel project serves `public/` as static files only (`vercel.json`, `.vercelignore`): the upload page, the example guide and the demo. The service isn't hosted there, so on that site nobody can sign in or make a guide. Vercel functions take request bodies of about 4.5 MB and have a time limit, and the free plan forbids commercial use; host `server.mjs` somewhere else.
-
 ## The service
 
-- `lib/convert.mjs`: provider requests, scene validation and optional credit handling.
+- `lib/providers.mjs`: shared provider requests and scene validation. The browser bundle exposes only the personal-key entry point.
+- `lib/convert.mjs`: server-funded models and credit handling.
 - `lib/auth.mjs`: checks the sign-in token with Supabase.
 - `lib/wallet.mjs`: the credit balance, spend and grant over `db/schema.sql`.
 - `lib/pay.mjs`: Stripe Checkout and the webhook that credits a purchase.
 - `db/schema.sql`: the `billing` schema in Postgres.
-- `server.mjs`: serves `public/` and the API (`/api/config`, `/api/me`, `/api/convert`, `/api/convert-key`, `/api/checkout`, `/api/stripe`), bound to `HOST` (127.0.0.1 unless set).
+- `server.mjs`: serves `public/` and the API (`/api/config`, `/api/me`, `/api/convert`, `/api/checkout`, `/api/stripe`), bound to `HOST` (127.0.0.1 unless set).
 - `public/index.html`, `app.js`, `site.css`: the upload page; signs in, resizes photos, calls the API, and fills the scene the AI returns into the guide template.
 - `public/guide.html`: the animated guide viewer and template, generated from `guide/` by `npm run guide:build`; the downloaded guide is this file with the scene filled in.
 - `public/example/cabinet.html`: a guide this service made from two phone photos of the drawer-cabinet manual.

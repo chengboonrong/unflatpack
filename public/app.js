@@ -10,7 +10,7 @@
       example: "看一个示例",
       demo: "看动画演示",
       email: "邮箱", s1: "选择生成方式", provider: "AI 服务", account: "登录并使用教程次数", key: "API 密钥",
-      keyInfo: "服务器仅将密钥和照片转发给所选服务，不保存密钥。费用由服务商收取，无需登录或消耗教程次数。",
+      keyInfo: "浏览器直接将密钥和照片发送给所选服务。本站不接收密钥和照片。费用由服务商收取，无需登录或消耗教程次数。",
       e_key: "请检查所选服务、API 密钥、模型权限和余额。", s1p: "我们会把登录链接发到你的邮箱。第一份教程免费。", s1b: "发送登录链接",
       sent: (e) => `登录链接已发到 ${e}，请查收邮件。`, who: (e) => `已登录：${e}`, credits: (n) => `还可以做 ${n} 份教程`,
       buy: "购买教程次数", pack: (n, p) => `${n} 份教程 · ${p}`, signout: "退出登录",
@@ -35,7 +35,7 @@
       example: "See an example",
       demo: "Animated demo (Chinese)",
       email: "Email address", s1: "Choose how to make your guide", provider: "AI service", account: "Sign in and use credits", key: "API key",
-      keyInfo: "This server forwards your key and photos to the selected provider without saving the key. Your provider bills you directly. No sign-in or guide credits needed.",
+      keyInfo: "Your browser sends your key and photos directly to the selected provider. This site never receives them. Your provider bills you directly. No sign-in or guide credits needed.",
       e_key: "Check your provider, API key, model access and billing balance.", s1p: "We'll email you a sign-in link. Your first guide is free.", s1b: "Email me a link",
       sent: (e) => `Check ${e} for the sign-in link.`, who: (e) => `Signed in as ${e}`, credits: (n) => (n === 1 ? "1 guide left" : `${n} guides left`),
       buy: "Buy guides", pack: (n, p) => `${n} guides · ${p}`, signout: "Sign out",
@@ -132,7 +132,7 @@
   }
 
   async function api(path, body) {
-    const session = !body?.apiKey && sb && (await sb.auth.getSession()).data.session;
+    const session = sb && (await sb.auth.getSession()).data.session;
     let r;
     try {
       r = await fetch(path, { redirect: "error", method: body ? "POST" : "GET", headers: { ...(body && { "content-type": "application/json" }), ...(session && { authorization: `Bearer ${session.access_token}` }) }, body: body && JSON.stringify(body) });
@@ -275,13 +275,20 @@
     state();
   };
 
+  async function makePersonal(photos) {
+    const { handleKey } = await import("./personal.js");
+    const [status, result] = await handleKey({ photos, provider: provider.value, apiKey: key.value.trim() });
+    if (status !== 200) throw new Error(result.error);
+    return result;
+  }
+
   $("[data-make]").onclick = async () => {
     busy = true; started = Date.now(); err("make"); state(); thumbs();
     timer = setInterval(state, 1000);
     try {
       const shots = await Promise.all(photos.map(async (p) => ({ width: p.w, height: p.h, data: await b64(p.blob) })));
       const { guide, credits } = provider.value
-        ? await api("/api/convert-key", { photos: shots, provider: provider.value, apiKey: key.value.trim() })
+        ? await makePersonal(shots)
         : await api("/api/convert", { photos: shots, model: model || undefined });
       if (me && !provider.value) me.credits = credits;
       if (!guide?.is_manual || !guide.steps?.length) throw new Error("not_manual");
@@ -331,7 +338,7 @@
   paint();
   async function loadConfig() {
     try {
-      const r = await fetch("/api/config");
+      const r = await fetch("/config.json");
       if (!r.ok) throw new Error("config");
       const j = await r.json();
       $("[data-choice]").hidden = false;

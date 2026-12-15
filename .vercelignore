@@ -1,3 +1,3 @@
-# Vercel serves public/ only; the AI service (server.mjs, lib/) runs elsewhere.
+# Only public/ is deployed. lib/ supplies the browser bundle at build time.
 server.mjs
-lib/
+.env*

@@ -6,3 +6,4 @@ node_modules/
 .DS_Store
 .omc/
 out/
+public/personal.js

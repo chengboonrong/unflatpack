@@ -3,13 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node server.mjs",
+    "build": "esbuild lib/personal.mjs --bundle --format=esm --minify --outfile=public/personal.js",
+    "dev": "npm run build && node server.mjs",
     "demo:build": "node demo/drawer-cabinet/build.mjs",
     "demo:check": "node demo/drawer-cabinet/check.mjs",
     "guide:build": "node guide/build.mjs",
     "test": "node --test lib/*.test.mjs",
     "lint": "eslint .",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "npm run build && node scripts/smoke.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.7.0",
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.5.14",
     "@eslint/js": "10.0.1",
+    "esbuild": "0.28.2",
     "eslint": "10.14.0",
     "globals": "17.14.0"
   }
