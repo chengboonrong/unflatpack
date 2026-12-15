@@ -25,7 +25,7 @@ npm ci
 npm run dev        # http://127.0.0.1:4318/
 ```
 
-The default is Claude Opus 5.5 (`claude-opus-5-5`). You can also choose OpenAI (`gpt-6-astra`) or [Google Gemini](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash) (`gemini-3.6-flash`). Paste an API key with access to that model, add up to 12 photos and select **Make guide**. Your provider charges your account directly. No app account or credits are required.
+The default is [Claude Opus 5.5](#why-claude-opus-55-is-the-default) (`claude-opus-5-5`). You can also choose OpenAI (`gpt-6-astra`) or [Google Gemini](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash) (`gemini-3.6-flash`). Paste an API key with access to that model, add up to 12 photos and select **Make guide**. Your provider charges your account directly. No app account or credits are required.
 
 Your browser sends the key and photos directly to the selected provider. Validation, preview and HTML export run locally. The app clears the key after each attempt or provider change and never saves it in browser storage or the downloaded guide. The last guide is cached on this device until you select **Start over**. Use a trusted browser and site, as page scripts and browser extensions may be able to read the key.
 
@@ -111,9 +111,22 @@ select billing.grant_credits(user_id, 1, 'refund', 'refund:<id>') from billing.l
 
 CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`. Three jobs run side by side. One scans the whole git history for secrets with gitleaks. One runs ESLint (`npm run lint`). One runs the unit tests (`npm test`), the demo check (`npm run demo:check`) and a smoke test (`npm run smoke`). The smoke test starts `server.mjs` with placeholder settings, loads the pages, and checks that the API refuses signed-out calls. It needs no keys and reaches no outside service. Run the same commands locally before pushing. For secrets, run `gitleaks git . --redact`.
 
+## Why Claude Opus 5.5 is the default
+
+**Opus identified the push-in plug in step 4. Sonnet called it a screw.** The close-up on [page 1](demo/drawer-cabinet/shots/manual-p1.png) matches part E in the hardware list. Opus named E and animated the plug moving down into the base. Sonnet instructed the reader to drive a screw into the hole.
+
+We tested the same two photos ([page 1](demo/drawer-cabinet/shots/manual-p1.png) and [page 2](demo/drawer-cabinet/shots/manual-p2.png)) with the same [assembly prompt](lib/scene-schema.mjs) and high effort on December 15–16, 2026. Both browser runs produced 12 steps in English and Simplified Chinese, with casters in step 6, the first drawer in step 11 and the remaining five in step 12.
+
+| Model | Time to guide | Input tokens | Output tokens |
+|---|---:|---:|---:|
+| Claude Opus 5.5 | 4 min 32 s | 10,003 | 31,146 |
+| Claude Sonnet 5.5 | 3 min 40 s | 10,003 | 30,518 |
+
+These results cover one completed run per model on one manual. **Check the animation against the printed drawings.** Opus correctly flagged the plug count as unknown but drew two plugs. It also placed the second side panel in step 4 even though the manual leaves the timing unclear.
+
 ## Cost for server-funded guides
 
-Each guide is one AI call, paid from the API key. The table is the owner's cost per guide, useful for setting pack prices; makers pay in credits.
+Each guide is one AI call, paid from the API key. The estimates below use earlier measurements. The December runs above generated substantially more output tokens, so check your own usage before setting pack prices.
 
 | Model | List price (per 1M tokens in / out) | Measured: 2-page cabinet manual | Cost per guide |
 |---|---|---|---|
