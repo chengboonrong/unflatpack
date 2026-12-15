@@ -14,7 +14,7 @@ All 12 steps of the drawer-cabinet demo on a phone (50 s). Full-resolution video
 
 | Dark theme | Upload page | A guide the service made |
 |---|---|---|
-| <img src="docs/media/demo-dark-step-12.png" width="200" alt="Step 12 in the dark theme"> | <img src="docs/media/upload-page-en.png" width="200" alt="The upload page in English"> | <img src="docs/media/example-guide.png" width="200" alt="Step 1 of the Claude Opus 5.5 guide showing six drawer rails fitted to a side panel"> |
+| <img src="docs/media/demo-dark-step-12.png" width="200" alt="Step 12 in the dark theme"> | <img src="docs/media/upload-page-en.png" width="200" alt="English upload page with Claude Opus 5.5 selected and an empty API key field"> | <img src="docs/media/example-guide.png" width="200" alt="Step 1 of the Claude Opus 5.5 guide showing six drawer rails fitted to a side panel"> |
 
 ## Run it
 
