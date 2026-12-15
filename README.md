@@ -1,5 +1,7 @@
 # unflatpack · 照着装 · Follow Along
 
+![unflatpack — Turn paper manuals into animated assembly guides. A six-drawer cabinet with one drawer sliding into place.](docs/media/unflatpack-social-preview.png)
+
 Turn photos of a paper assembly manual into an animated guide in **English and Simplified Chinese**. Replay each step, scrub through the motion and see which parts to use. Download the guide as one HTML file that works offline.
 
 [Make a guide](https://unflatpack.vercel.app/) · [Try the 12-step example](https://unflatpack.vercel.app/example/cabinet.html) · [Compare results and costs](#why-claude-opus-55-is-the-default) · [Run locally](#run-it) · [Deploy on Vercel](#static-hosting-on-vercel)
