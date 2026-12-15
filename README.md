@@ -25,7 +25,7 @@ npm ci
 npm run dev        # http://127.0.0.1:4318/
 ```
 
-Choose OpenAI (`gpt-6-astra`), Anthropic Claude (`claude-sonnet-5-5`) or [Google Gemini](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash) (`gemini-3.6-flash`). Paste an API key with access to that model, add up to 12 photos and select **Make guide**. Your provider charges your account directly. No app account or credits are required.
+The default is Claude Opus 5.5 (`claude-opus-5-5`). You can also choose OpenAI (`gpt-6-astra`) or [Google Gemini](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash) (`gemini-3.6-flash`). Paste an API key with access to that model, add up to 12 photos and select **Make guide**. Your provider charges your account directly. No app account or credits are required.
 
 Your browser sends the key and photos directly to the selected provider. Validation, preview and HTML export run locally. The app clears the key after each attempt or provider change and never saves it in browser storage or the downloaded guide. The last guide is cached on this device until you select **Start over**. Use a trusted browser and site, as page scripts and browser extensions may be able to read the key.
 
