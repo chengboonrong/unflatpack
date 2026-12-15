@@ -18,14 +18,22 @@ All 12 steps of the drawer-cabinet demo on a phone (50 s). Full-resolution video
 
 ## Run it
 
-Making a guide needs an account and a credit: 1 credit is 1 guide of up to 12 photos. A new account gets 1 free credit, once. Makers sign in with an email link (Supabase), buy packs through Stripe Checkout, and the server keeps the balance in Postgres. Viewing a guide, the demo and the example stays free.
+With Node.js 26, run the app locally without any environment settings.
 
 ```sh
-npm install
+npm ci
 npm run dev        # http://127.0.0.1:4318/
 ```
 
-The server needs the Supabase, Stripe and database settings below before it starts. `.env.local` (not in git, chmod 600) holds them; variables already set in the environment win, which is how a host passes them.
+Choose OpenAI (`gpt-6-astra`), Anthropic Claude (`claude-sonnet-5-5`) or [Google Gemini](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash) (`gemini-3.6-flash`). Paste an API key with access to that model, add up to 12 photos and select **Make guide**. Your provider charges your account directly. No app account or credits are required.
+
+The key and photos pass through the Node server to the selected provider. The app clears the key after each attempt or provider change and never saves it in browser storage, logs or the downloaded guide. Use a server you trust. For remote hosting, use HTTPS, disable request-body logging and limit traffic to the unauthenticated `/api/convert-key` endpoint.
+
+### Optional accounts and credits
+
+For server-funded guides, sign in and use credits. 1 credit is 1 guide of up to 12 photos. A new account gets 1 free credit, once. Makers sign in with an email link (Supabase), buy packs through Stripe Checkout, and the server keeps the balance in Postgres. Viewing a guide, the demo and the example stays free.
+
+To enable this option, supply all of the Supabase, Stripe and database settings below. `.env.local` (not in git, chmod 600) holds them; variables already set in the environment win, which is how a host passes them.
 
 ```
 # Required. The server refuses to start if any is missing.
@@ -99,7 +107,7 @@ select billing.grant_credits(user_id, 1, 'refund', 'refund:<id>') from billing.l
 
 CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`. Three jobs run side by side. One scans the whole git history for secrets with gitleaks. One runs ESLint (`npm run lint`). One runs the unit tests (`npm test`), the demo check (`npm run demo:check`) and a smoke test (`npm run smoke`). The smoke test starts `server.mjs` with placeholder settings, loads the pages, and checks that the API refuses signed-out calls. It needs no keys and reaches no outside service. Run the same commands locally before pushing. For secrets, run `gitleaks git . --redact`.
 
-## Cost
+## Cost for server-funded guides
 
 Each guide is one AI call, paid from the API key. The table is the owner's cost per guide, useful for setting pack prices; makers pay in credits.
 
@@ -117,7 +125,7 @@ Each guide is one AI call, paid from the API key. The table is the owner's cost 
 
 ## Deploying
 
-Run `node server.mjs` on a host that allows request bodies over 4.5 MB and a response time of at least 10 minutes: a 2-page manual takes about 4–5 minutes, and longer manuals take more. Cloudflare's proxy and quick tunnels cut a response off at about 100 s, so use localhost or a host without that limit. Set `HOST=0.0.0.0` and every variable above in the host's dashboard (live Stripe keys only at launch). Set `PUBLIC_URL` to the real domain, and Supabase's Site URL and redirect URLs to the same domain.
+Run `node server.mjs` on a host that allows request bodies over 4.5 MB and a response time of at least 10 minutes: a 2-page manual takes about 4–5 minutes, and longer manuals take more. Cloudflare's proxy and quick tunnels cut a response off at about 100 s, so use localhost or a host without that limit. Set `HOST=0.0.0.0` and, for paid accounts, the required settings above in the host's dashboard (live Stripe keys only at launch). Set `PUBLIC_URL` to the real domain, and Supabase's Site URL and redirect URLs to the same domain.
 
 In Stripe, add a webhook endpoint `https://<domain>/api/stripe` for the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Its signing secret goes in `STRIPE_WEBHOOK_SECRET`. Then repeat the test-mode purchase on the deployed site before switching to live keys. Live mode needs its own webhook endpoint: add the same endpoint and events in live mode and replace `STRIPE_WEBHOOK_SECRET` with that endpoint's signing secret. A wrong secret shows in the log as `[stripe] bad webhook signature`, and purchases aren't credited until it is fixed.
 
@@ -127,12 +135,12 @@ The Vercel project serves `public/` as static files only (`vercel.json`, `.verce
 
 ## The service
 
-- `lib/convert.mjs`: the one AI call (Claude or OpenAI, structured JSON), and the credit spend and refund around it. `npm test` checks the OpenAI path against a fake server.
+- `lib/convert.mjs`: provider requests, scene validation and optional credit handling.
 - `lib/auth.mjs`: checks the sign-in token with Supabase.
 - `lib/wallet.mjs`: the credit balance, spend and grant over `db/schema.sql`.
 - `lib/pay.mjs`: Stripe Checkout and the webhook that credits a purchase.
 - `db/schema.sql`: the `billing` schema in Postgres.
-- `server.mjs`: serves `public/` and the API (`/api/config`, `/api/me`, `/api/convert`, `/api/checkout`, `/api/stripe`), bound to `HOST` (127.0.0.1 unless set).
+- `server.mjs`: serves `public/` and the API (`/api/config`, `/api/me`, `/api/convert`, `/api/convert-key`, `/api/checkout`, `/api/stripe`), bound to `HOST` (127.0.0.1 unless set).
 - `public/index.html`, `app.js`, `site.css`: the upload page; signs in, resizes photos, calls the API, and fills the scene the AI returns into the guide template.
 - `public/guide.html`: the animated guide viewer and template, generated from `guide/` by `npm run guide:build`; the downloaded guide is this file with the scene filled in.
 - `public/example/cabinet.html`: a guide this service made from two phone photos of the drawer-cabinet manual.

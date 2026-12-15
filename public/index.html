@@ -28,10 +28,25 @@
       <span class="num d" aria-hidden="true">1</span>
       <div class="body">
         <h2 data-i18n="s1"></h2>
+        <label class="pick" data-choice hidden>
+          <span data-i18n="provider"></span>
+          <span class="sel"><select class="field" data-provider>
+            <option value="" data-i18n="account"></option>
+            <option value="openai">OpenAI</option>
+            <option value="claude">Anthropic Claude</option>
+            <option value="gemini">Google Gemini</option>
+          </select><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+        </label>
+        <div data-personal hidden>
+          <label class="pick"><span data-i18n="key"></span>
+            <input class="field" type="password" autocomplete="off" spellcheck="false" maxlength="512" data-key aria-describedby="key-info">
+          </label>
+          <p id="key-info" class="hint" data-i18n="keyInfo"></p>
+        </div>
         <form class="pair" data-signin novalidate hidden>
           <p class="hint" data-i18n="s1p"></p>
           <div class="pair-row">
-            <input class="field field-email" type="email" name="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="254" data-email data-i18n-label="s1">
+            <input class="field field-email" type="email" name="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="254" data-email data-i18n-label="email">
             <button class="btn" type="submit" data-i18n="s1b"></button>
           </div>
           <p class="hint" role="status" data-sent hidden></p>

@@ -22,6 +22,7 @@ const CHECKS = [
   ["GET", "/example/cabinet.html", 200, 'id="guide-data">{'],
   ["GET", "/api/me", 401, '"auth"'],
   ["POST", "/api/convert", 401, '"auth"'],
+  ["POST", "/api/convert-key", 400, '"key"', "{}"],
 ];
 
 const server = spawn(process.execPath, [fileURLToPath(new URL("../server.mjs", import.meta.url))], { env, stdio: ["ignore", "pipe", "inherit"] });
@@ -32,8 +33,8 @@ try {
     server.on("exit", (c) => bad(new Error(`server exited with ${c}`)));
     server.stdout.on("data", (d) => { if (String(d).includes(BASE)) { clearTimeout(t); ok(); } });
   });
-  for (const [method, path, want, mark] of CHECKS) {
-    const r = await fetch(BASE + path, { method, signal: AbortSignal.timeout(5000) });
+  for (const [method, path, want, mark, payload] of CHECKS) {
+    const r = await fetch(BASE + path, { method, body: payload, signal: AbortSignal.timeout(5000) });
     const body = await r.text();
     const pass = r.status === want && body.includes(mark);
     if (!pass) failed++;

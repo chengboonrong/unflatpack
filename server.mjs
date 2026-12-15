@@ -12,24 +12,26 @@ try {
   if (e.code !== "ENOENT") throw e;
 }
 
+const { handle, handleKey, PROVIDER, MODELS, KEY } = await import("./lib/convert.mjs");
 const REQUIRED = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_ANON_KEY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "PACKS", "PUBLIC_URL"];
 const missing = REQUIRED.filter((k) => !process.env[k]);
-if (missing.length) {
+const billing = missing.length < REQUIRED.length;
+if (billing && !process.env[KEY]) missing.push(KEY);
+if (billing && missing.length) {
   console.error(`Missing environment variables: ${missing.join(", ")}`);
   process.exit(1);
 }
 const { default: pg } = await import("pg");
 const { default: Stripe } = await import("stripe");
-const { handle, PROVIDER, MODELS } = await import("./lib/convert.mjs");
 const { userFrom } = await import("./lib/auth.mjs");
 const { wallet } = await import("./lib/wallet.mjs");
 const { payments } = await import("./lib/pay.mjs");
 
 const DAILY_GUIDES = 20;
-const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
-pool.on("error", (e) => console.error(`[db] ${e.message}`)); // an idle connection dropped: log it, the pool reconnects
-const w = wallet(pool, DAILY_GUIDES);
-const pay = payments(new Stripe(process.env.STRIPE_SECRET_KEY), w);
+const pool = billing && new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
+if (pool) pool.on("error", (e) => console.error(`[db] ${e.message}`)); // an idle connection dropped: log it, the pool reconnects
+const w = billing && wallet(pool, DAILY_GUIDES);
+const pay = billing && payments(new Stripe(process.env.STRIPE_SECRET_KEY), w);
 
 const ROOT = join(here, "public");
 const PORT = Number(process.env.PORT) || 4318;
@@ -60,7 +62,7 @@ createServer(async (req, res) => {
     if (!res.headersSent) send(res, 400, '{"error":"bad"}');
     else res.destroy();
   }
-}).listen(PORT, HOST, () => console.log(`http://${HOST}:${PORT}/ · AI: ${PROVIDER} · models: ${MODELS.join(", ")}`));
+}).listen(PORT, HOST, () => console.log(`http://${HOST}:${PORT}/ · ${billing ? `Credits: ${PROVIDER} · models: ${MODELS.join(", ")}` : "Personal API keys only"}`));
 
 // The whole request body, or null when it is bigger than limit.
 async function readBody(req, limit) {
@@ -82,6 +84,7 @@ async function route(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (url.pathname === "/api/config") {
     if (req.method !== "GET") return send(res, 405, '{"error":"method"}');
+    if (!billing) return json(res, [200, { auth: null }]);
     let packs = [];
     try {
       packs = await pay.packs();
@@ -90,6 +93,15 @@ async function route(req, res) {
     }
     return json(res, [200, { ai: PROVIDER, models: MODELS, auth: { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_ANON_KEY }, packs }]);
   }
+  if (url.pathname === "/api/convert-key") {
+    if (req.method !== "POST") return send(res, 405, '{"error":"method"}');
+    const raw = await readBody(req, MAX_BODY);
+    if (!raw) return send(res, 413, '{"error":"photos"}');
+    const ac = new AbortController();
+    res.on("close", () => { if (!res.writableFinished) ac.abort(); });
+    return json(res, await handleKey(JSON.parse(raw.toString("utf8")), ac.signal));
+  }
+  if (!billing && url.pathname.startsWith("/api/")) return send(res, 404, '{"error":"disabled"}');
   if (url.pathname === "/api/me") {
     if (req.method !== "GET") return send(res, 405, '{"error":"method"}');
     let user;

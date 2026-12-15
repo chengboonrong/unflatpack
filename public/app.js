@@ -9,7 +9,9 @@
       lead: "拍下说明书的每一页，就能得到一份在手机上好用的教程：每一步都有动画，演示零件怎么装到一起，配上中英文说明和这一步要用的零件。",
       example: "看一个示例",
       demo: "看动画演示",
-      s1: "登录", s1p: "我们会把登录链接发到你的邮箱。第一份教程免费。", s1b: "发送登录链接",
+      email: "邮箱", s1: "选择生成方式", provider: "AI 服务", account: "登录并使用教程次数", key: "API 密钥",
+      keyInfo: "服务器仅将密钥和照片转发给所选服务，不保存密钥。费用由服务商收取，无需登录或消耗教程次数。",
+      e_key: "请检查所选服务、API 密钥、模型权限和余额。", s1p: "我们会把登录链接发到你的邮箱。第一份教程免费。", s1b: "发送登录链接",
       sent: (e) => `登录链接已发到 ${e}，请查收邮件。`, who: (e) => `已登录：${e}`, credits: (n) => `还可以做 ${n} 份教程`,
       buy: "购买教程次数", pack: (n, p) => `${n} 份教程 · ${p}`, signout: "退出登录",
       uses: "每做一份用掉 1 次；没做成会退回。", paying: "已收到付款，正在更新次数…",
@@ -19,7 +21,7 @@
       busy: "正在读说明书…", model: "模型", dflt: "（默认）",
       r: "你的教程", download: "下载教程", again: "重新开始",
       rp: "下载的是一个 HTML 文件，手机和电脑都能直接打开，也可以放到你的网站上分享给买家。",
-      privacy: () => `只上传你有权分享的说明书。照片会发送给${{ claude: " Anthropic 的 Claude ", openai: " OpenAI 的 GPT " }[ai] || " AI 服务"}来生成教程，本站不保存照片。`,
+      privacy: () => `只上传你有权分享的说明书。照片会发送给${{ gemini: " Google Gemini ", claude: " Anthropic 的 Claude ", openai: " OpenAI 的 GPT " }[provider.value || ai] || " AI 服务"}来生成教程，本站不保存照片。`,
       e_auth: "登录已失效，请重新登录。", e_credits: "教程次数用完了，购买后可继续。", e_limit: "今天做的教程已达上限，请明天再试。",
       e_pack: "这个套餐已不可用，请选择其他套餐。", e_email: "请输入有效的邮箱地址。", e_photos: "照片没能读取，请重新选择。", e_many: "最多 12 张照片，多出的没有加入。",
       e_bad: "有照片无法读取，已跳过。请用 JPG 或 PNG 照片。", e_busy: "服务现在太忙，请过几分钟再试。", e_mails: "登录邮件发得太多了，请过一会儿再试。", e_model: "这个模型现在不能用了，已换回默认模型，请再试一次。",
@@ -32,7 +34,9 @@
       lead: "Photograph each page of the manual and get a guide that works on a phone: every step animated, with the parts going together, words in Chinese and English, and the parts that step needs.",
       example: "See an example",
       demo: "Animated demo (Chinese)",
-      s1: "Sign in", s1p: "We'll email you a sign-in link. Your first guide is free.", s1b: "Email me a link",
+      email: "Email address", s1: "Choose how to make your guide", provider: "AI service", account: "Sign in and use credits", key: "API key",
+      keyInfo: "This server forwards your key and photos to the selected provider without saving the key. Your provider bills you directly. No sign-in or guide credits needed.",
+      e_key: "Check your provider, API key, model access and billing balance.", s1p: "We'll email you a sign-in link. Your first guide is free.", s1b: "Email me a link",
       sent: (e) => `Check ${e} for the sign-in link.`, who: (e) => `Signed in as ${e}`, credits: (n) => (n === 1 ? "1 guide left" : `${n} guides left`),
       buy: "Buy guides", pack: (n, p) => `${n} guides · ${p}`, signout: "Sign out",
       uses: "Each guide uses 1. If no guide is made, you get it back.", paying: "Payment received. Updating your balance…",
@@ -42,7 +46,7 @@
       busy: "Reading the manual…", model: "Model", dflt: " (default)",
       r: "Your guide", download: "Download guide", again: "Start over",
       rp: "The download is a single HTML file. It opens on any phone or computer, and you can put it on your website for your buyers.",
-      privacy: () => `Only upload manuals you have the right to share. Photos are sent to ${{ claude: "Anthropic's Claude", openai: "OpenAI's GPT" }[ai] || "an AI service"} to make the guide; this site doesn't keep them.`,
+      privacy: () => `Only upload manuals you have the right to share. Photos are sent to ${{ gemini: "Google Gemini", claude: "Anthropic's Claude", openai: "OpenAI's GPT" }[provider.value || ai] || "an AI service"} to make the guide; this site doesn't keep them.`,
       e_auth: "You've been signed out. Sign in again.", e_credits: "You have no guides left. Buy more to continue.",
       e_limit: "That's the most guides for one day. Try again tomorrow.", e_pack: "That pack isn't available any more. Choose another.",
       e_email: "Enter a valid email address.", e_photos: "The photos couldn't be read. Choose them again.",
@@ -56,6 +60,7 @@
   const $ = (s) => document.querySelector(s);
   const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} };
   let lang = keep("mg-lang") || (/^zh/i.test(navigator.language) ? "zh" : "en");
+  const provider = $("[data-provider]"), key = $("[data-key]");
   let ai = ""; // which AI the server uses, named in the privacy line
   let models = [], model = keep("mg-model") || ""; // the models the server allows; the first is its default
   let sb = null, me = null, packs = [], sentTo = "", paying = false, down = false; // Supabase client, { email, credits } when signed in, Stripe packs
@@ -79,7 +84,9 @@
     $("[data-lang]").textContent = t("other");
     $("[data-lang]").lang = lang === "zh" ? "en" : "zh-Hans";
     $("[data-email]").placeholder = "name@example.com";
-    $("[data-modelpick]").hidden = models.length < 2;
+    $("[data-personal]").hidden = !provider.value;
+    $('[data-i18n="uses"]').hidden = !!provider.value;
+    $("[data-modelpick]").hidden = !!provider.value || models.length < 2;
     $("[data-model]").replaceChildren(...models.map((m, i) => new Option(m + (i ? "" : t("dflt")), m, false, m === model)));
     thumbs();
     packBtns();
@@ -88,16 +95,17 @@
   }
 
   function state() {
-    $("[data-signin]").hidden = !known || !!me;
+    $("[data-signin]").hidden = !!provider.value || !known || !!me;
     $("[data-sent]").hidden = !sentTo;
     $("[data-sent]").textContent = sentTo ? t("sent", sentTo) : "";
-    $("[data-account]").hidden = !me;
+    $("[data-account]").hidden = !!provider.value || !me;
     $("[data-who]").textContent = me ? t("who", me.email) : "";
     $("[data-credits]").textContent = me ? t("credits", me.credits) : "";
     $("[data-buy]").hidden = $("[data-packs]").hidden = !packs.length; // Stripe unreachable: sell nothing, the rest still works
     $("[data-paying]").hidden = !paying;
     $("[data-paying]").textContent = paying ? t("paying") : "";
-    $("[data-make]").disabled = busy || !me || me.credits < 1 || !photos.length;
+    $("[data-make]").disabled = busy || !photos.length || (provider.value ? !key.value.trim() : !me || me.credits < 1);
+    provider.disabled = key.disabled = busy;
     $("[data-file]").disabled = busy;
     $("[data-model]").disabled = busy;
     $("[data-busy]").hidden = !busy;
@@ -124,10 +132,10 @@
   }
 
   async function api(path, body) {
-    const session = sb && (await sb.auth.getSession()).data.session;
+    const session = !body?.apiKey && sb && (await sb.auth.getSession()).data.session;
     let r;
     try {
-      r = await fetch(path, { method: body ? "POST" : "GET", headers: { ...(body && { "content-type": "application/json" }), ...(session && { authorization: `Bearer ${session.access_token}` }) }, body: body && JSON.stringify(body) });
+      r = await fetch(path, { redirect: "error", method: body ? "POST" : "GET", headers: { ...(body && { "content-type": "application/json" }), ...(session && { authorization: `Bearer ${session.access_token}` }) }, body: body && JSON.stringify(body) });
     } catch {
       throw new Error("failed");
     }
@@ -231,6 +239,14 @@
 
   $("[data-lang]").onclick = () => { lang = lang === "zh" ? "en" : "zh"; keep("mg-lang", lang); paint(); for (const p of document.querySelectorAll("[data-err]")) if (!p.hidden) p.hidden = true; if (down) err("auth", "e_server"); };
 
+  provider.onchange = () => {
+    key.value = "";
+    err("make");
+    paint();
+  };
+  key.oninput = state;
+  addEventListener("pagehide", () => { key.value = ""; state(); });
+
   $("[data-signin]").onsubmit = async (e) => {
     e.preventDefault();
     const email = $("[data-email]").value.trim();
@@ -264,8 +280,10 @@
     timer = setInterval(state, 1000);
     try {
       const shots = await Promise.all(photos.map(async (p) => ({ width: p.w, height: p.h, data: await b64(p.blob) })));
-      const { guide, credits } = await api("/api/convert", { photos: shots, model: model || undefined });
-      if (me) me.credits = credits;
+      const { guide, credits } = provider.value
+        ? await api("/api/convert-key", { photos: shots, provider: provider.value, apiKey: key.value.trim() })
+        : await api("/api/convert", { photos: shots, model: model || undefined });
+      if (me && !provider.value) me.credits = credits;
       if (!guide?.is_manual || !guide.steps?.length) throw new Error("not_manual");
       title = guide.title?.[lang] || guide.title?.en || guide.title?.zh || "";
       html = await build(guide);
@@ -277,7 +295,8 @@
       if (x.message === "model") loadConfig(); // the server's list changed since this page loaded
     } finally {
       busy = false;
-      refreshMe(); // a failed guide is refunded on the server
+      if (provider.value) key.value = "";
+      else refreshMe(); // a failed guide is refunded on the server
       clearInterval(timer);
       state();
       thumbs();
@@ -315,11 +334,13 @@
       const r = await fetch("/api/config");
       if (!r.ok) throw new Error("config");
       const j = await r.json();
+      $("[data-choice]").hidden = false;
+      if (!j.auth) provider.querySelector('option[value=""]')?.remove();
       ai = j.ai;
       models = Array.isArray(j.models) ? j.models : [];
       packs = Array.isArray(j.packs) ? j.packs : [];
       if (!models.includes(model)) model = models[0] || "";
-      if (!sb) {
+      if (j.auth && !sb) {
         const { createClient } = await import(SUPABASE);
         sb = createClient(j.auth.url, j.auth.key);
         sb.auth.onAuthStateChange(() => setTimeout(refreshMe)); // not awaited inside the callback: Supabase would deadlock on getSession
