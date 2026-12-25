@@ -25,7 +25,7 @@ const GUIDE =
   `<span class="cab-num" data-text="num" aria-hidden="true"></span>` +
   `<span class="cab-count" data-readout aria-hidden="true"></span>` +
   `<span class="cab-sr" role="status" aria-live="polite" data-status></span></div>` +
-  `<input class="cab-scrub" type="range" min="0" max="1000" value="1000" data-scrub></div><div class="cab-side">` +
+  `<input class="cab-scrub" type="range" min="0" max="1000" step="20" value="1000" data-scrub></div><div class="cab-side">` +
   `<section class="cab-text" aria-labelledby="cab-title">` +
   `<p class="cab-printed" data-text="printed" hidden></p>` +
   `<h2 class="cab-title" id="cab-title" data-text="title"></h2>` +

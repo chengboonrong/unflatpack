@@ -192,14 +192,15 @@ export function makeGuide(scene) {
     let worldAt = (it) => it.end;
     if (turning) {
       const m0 = POSE[prev.pose] ?? I3;
-      const before = insts.map((it) => boxOf({ A: m0, b: [0, 0, 0] }, it.box));
+      const turned = insts.filter((it) => !it.keys);
+      const before = (turned.length ? turned : insts).map((it) => boxOf({ A: m0, b: [0, 0, 0] }, it.box));
       const c0 = centreOf(before), body = shift(hullBox(before), c0);
       const R = mmul(m, transpose(m0)), { axis, angle } = axisAngle(R);
       const h = mul(R, [0, 0, 1]);
       const pivot = [0, 1].map((k) => (h[k] > 1e-6 ? body[k + 3] : h[k] < -1e-6 ? body[k] : (body[k] + body[k + 3]) / 2)).concat(0);
       const arm = sub(c0, pivot);
       worldAt = (it, t) => {
-        if (t >= TURN) return it.end;
+        if (t >= TURN || it.keys) return it.end;
         const u = shareAt(0, TURN, t), Ru = rotation(axis, angle * u);
         const slide = sub(sub(it.end.b, mul(R, arm)), pivot);
         const low = Math.min(...cornersOf(body).map((q) => dot(Ru[2], sub(q, pivot)))) + pivot[2] + slide[2] * u;

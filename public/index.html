@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<div class="app">
+<main class="app">
   <header class="top">
     <b data-i18n="name"></b>
     <button class="pill-s" type="button" data-lang></button>
@@ -32,9 +32,9 @@
           <span data-i18n="provider"></span>
           <span class="sel"><select class="field" data-provider>
             <option value="" data-i18n="account"></option>
-            <option value="claude">Anthropic Claude Opus 5.5</option>
-            <option value="openai">OpenAI</option>
-            <option value="gemini">Google Gemini</option>
+            <option value="claude">Claude Opus 5.5</option>
+            <option value="openai">OpenAI GPT-6 Astra</option>
+            <option value="gemini">Gemini 3.6 Flash</option>
           </select><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
         </label>
         <div data-personal hidden>
@@ -71,6 +71,7 @@
           <input class="sr" type="file" accept="image/*" multiple data-file>
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="add"></span>
         </label>
+        <p class="hint" role="status" data-prep hidden></p>
         <p class="err" role="alert" data-err="photos" hidden></p>
       </div>
     </li>
@@ -89,7 +90,7 @@
   </ol>
 
   <footer class="foot"><p data-i18n="privacy"></p></footer>
-</div>
+</main>
 
 <section class="result" data-result hidden tabindex="-1">
   <h2 data-i18n="r"></h2>

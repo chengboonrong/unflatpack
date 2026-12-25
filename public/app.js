@@ -7,15 +7,15 @@
       other: "English", name: "照着装",
       h1: "把纸质组装说明书，变成会动的手机教程",
       lead: "拍下说明书的每一页，就能得到一份在手机上好用的教程：每一步都有动画，演示零件怎么装到一起，配上中英文说明和这一步要用的零件。",
-      example: "看一个示例",
-      demo: "看动画演示",
+      example: "看 AI 生成示例",
+      demo: "看手工动画演示",
       email: "邮箱", s1: "选择生成方式", provider: "AI 服务", account: "登录并使用教程次数", key: "API 密钥",
       keyInfo: "浏览器直接将密钥和照片发送给所选服务。本站不接收密钥和照片。费用由服务商收取，无需登录或消耗教程次数。",
       e_key: "请检查所选服务、API 密钥、模型权限和余额。", s1p: "我们会把登录链接发到你的邮箱。第一份教程免费。", s1b: "发送登录链接",
       sent: (e) => `登录链接已发到 ${e}，请查收邮件。`, who: (e) => `已登录：${e}`, credits: (n) => `还可以做 ${n} 份教程`,
       buy: "购买教程次数", pack: (n, p) => `${n} 份教程 · ${p}`, signout: "退出登录",
       uses: "每做一份用掉 1 次；没做成会退回。", paying: "已收到付款，正在更新次数…",
-      s2: "拍下说明书的每一页", s2p: "把纸摊平，整页拍进去，光线要亮。最多 12\u00a0张。", add: "添加照片",
+      s2: "拍下说明书的每一页", s2p: "把纸摊平，整页拍进去，光线要亮。最多 12\u00a0张。", add: "添加照片", preparing: "正在处理照片…",
       remove: (n) => `删除第 ${n} 张`, page: (n) => `第 ${n} 张`,
       s3: "生成教程", s3p: "生成一次需要几分钟，期间请不要关掉这个页面。", make: "生成教程",
       busy: "正在读说明书…", model: "模型", dflt: "（默认）",
@@ -40,7 +40,7 @@
       sent: (e) => `Check ${e} for the sign-in link.`, who: (e) => `Signed in as ${e}`, credits: (n) => (n === 1 ? "1 guide left" : `${n} guides left`),
       buy: "Buy guides", pack: (n, p) => `${n} guides · ${p}`, signout: "Sign out",
       uses: "Each guide uses 1. If no guide is made, you get it back.", paying: "Payment received. Updating your balance…",
-      s2: "Photograph every page", s2p: "Lay each page flat, fit the whole page in, and use good light. Up to 12\u00a0photos.", add: "Add photos",
+      s2: "Photograph every page", s2p: "Lay each page flat, fit the whole page in, and use good light. Up to 12\u00a0photos.", add: "Add photos", preparing: "Preparing photos…",
       remove: (n) => `Remove photo ${n}`, page: (n) => `Photo ${n}`,
       s3: "Make the guide", s3p: "It takes a few minutes. Keep this page open until it's done.", make: "Make guide",
       busy: "Reading the manual…", model: "Model", dflt: " (default)",
@@ -59,18 +59,19 @@
 
   const $ = (s) => document.querySelector(s);
   const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} };
-  let lang = keep("mg-lang") || (/^zh/i.test(navigator.language) ? "zh" : "en");
+  let lang = keep("mg-lang") || keep("guide-lang") || (/^zh/i.test(navigator.language) ? "zh" : "en");
   const provider = $("[data-provider]"), key = $("[data-key]");
   let ai = ""; // which AI the server uses, named in the privacy line
   let models = [], model = keep("mg-model") || ""; // the models the server allows; the first is its default
   let sb = null, me = null, packs = [], sentTo = "", paying = false, down = false; // Supabase client, { email, credits } when signed in, Stripe packs
   let known = false; // the first sign-in check has settled; until then step 1 shows neither form nor account
-  let busy = false, html = "", title = "", started = 0, timer = 0;
+  let busy = false, preparing = false, html = "", title = "", started = 0, timer = 0;
   const photos = [];
   const t = (k, ...a) => { const s = I18N[lang][k]; return typeof s === "function" ? s(...a) : s; };
 
   function err(where, key) {
     const p = $(`[data-err="${where}"]`);
+    p.dataset.errKey = key || "";
     p.hidden = !key;
     p.textContent = key ? t(key) || t("e_failed") : "";
   }
@@ -88,6 +89,7 @@
     $('[data-i18n="uses"]').hidden = !!provider.value;
     $("[data-modelpick]").hidden = !!provider.value || models.length < 2;
     $("[data-model]").replaceChildren(...models.map((m, i) => new Option(m + (i ? "" : t("dflt")), m, false, m === model)));
+    for (const p of document.querySelectorAll("[data-err]")) if (p.dataset.errKey) p.textContent = t(p.dataset.errKey) || t("e_failed");
     thumbs();
     packBtns();
     $("[data-busy]").replaceChildren(); // re-say "busy" in the new language
@@ -104,9 +106,11 @@
     $("[data-buy]").hidden = $("[data-packs]").hidden = !packs.length; // Stripe unreachable: sell nothing, the rest still works
     $("[data-paying]").hidden = !paying;
     $("[data-paying]").textContent = paying ? t("paying") : "";
-    $("[data-make]").disabled = busy || !photos.length || (provider.value ? !key.value.trim() : !me || me.credits < 1);
+    $("[data-make]").disabled = busy || preparing || !photos.length || (provider.value ? !key.value.trim() : !me || me.credits < 1);
     provider.disabled = key.disabled = busy;
-    $("[data-file]").disabled = busy;
+    $("[data-file]").disabled = busy || preparing;
+    $("[data-prep]").hidden = !preparing;
+    $("[data-prep]").textContent = preparing ? t("preparing") : "";
     $("[data-model]").disabled = busy;
     $("[data-busy]").hidden = !busy;
     // The status line is announced once; only the clock ticks, hidden from screen readers so it isn't read out every second.
@@ -125,7 +129,15 @@
       const x = Object.assign(document.createElement("button"), { type: "button", className: "x", disabled: busy });
       x.setAttribute("aria-label", t("remove", k + 1));
       x.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-      x.onclick = () => { URL.revokeObjectURL(p.url); photos.splice(k, 1); thumbs(); state(); };
+      x.onclick = () => {
+        URL.revokeObjectURL(p.url);
+        photos.splice(k, 1);
+        if ($('[data-err="photos"]').dataset.errKey === "e_many" && photos.length < MAX_PHOTOS) err("photos");
+        thumbs();
+        state();
+        const btns = document.querySelectorAll("[data-thumbs] .x");
+        (btns[Math.min(k, btns.length - 1)] || $("[data-file]")).focus();
+      };
       li.append(img, pg, x);
       return li;
     }));
@@ -237,7 +249,7 @@
     if (scroll) $("[data-result]").focus({ preventScroll: true }), $("[data-result]").scrollIntoView({ block: "start" });
   }
 
-  $("[data-lang]").onclick = () => { lang = lang === "zh" ? "en" : "zh"; keep("mg-lang", lang); paint(); for (const p of document.querySelectorAll("[data-err]")) if (!p.hidden) p.hidden = true; if (down) err("auth", "e_server"); };
+  $("[data-lang]").onclick = () => { lang = lang === "zh" ? "en" : "zh"; keep("mg-lang", lang); keep("guide-lang", lang); paint(); if (down) err("auth", "e_server"); };
 
   provider.onchange = () => {
     key.value = "";
@@ -264,15 +276,22 @@
   $("[data-file]").onchange = async (e) => {
     const files = [...e.target.files];
     e.target.value = "";
+    if (!files.length) return;
     err("photos");
-    let bad = 0, many = false;
-    for (const f of files) {
-      if (photos.length >= MAX_PHOTOS) { many = true; break; }
-      try { photos.push(await prep(f)); } catch { bad++; }
-    }
-    if (many) err("photos", "e_many"); else if (bad) err("photos", "e_bad");
-    thumbs();
+    preparing = true;
     state();
+    let bad = 0, many = false;
+    try {
+      for (const f of files) {
+        if (photos.length >= MAX_PHOTOS) { many = true; break; }
+        try { photos.push(await prep(f)); thumbs(); } catch { bad++; }
+      }
+      if (many) err("photos", "e_many"); else if (bad) err("photos", "e_bad");
+    } finally {
+      preparing = false;
+      thumbs();
+      state();
+    }
   };
 
   async function makePersonal(photos) {
