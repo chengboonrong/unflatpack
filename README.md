@@ -20,7 +20,7 @@ The guide screenshots below use the current [published cabinet example](public/e
 
 | Dark theme | Upload page | Guide in English |
 |---|---|---|
-| <img src="docs/media/demo-dark-step-12.png" width="200" alt="Step 12 in the dark theme"> | <img src="docs/media/upload-page-en.png" width="200" alt="English upload page with Claude Opus 5.5 selected and an empty API key field"> | <img src="docs/media/example-guide.png" width="200" alt="Step 1 of the Claude Opus 5.5 guide showing six drawer rails fitted to a side panel"> |
+| <img src="docs/media/demo-dark-step-12.png" width="200" alt="Step 12 in the dark theme"> | <img src="docs/media/upload-page-en.png" width="200" alt="English upload page with Claude Opus 5.5 selected and an empty API key field"> | <img src="docs/media/example-guide.png" width="200" alt="Step 1 of the corrected cabinet example in English showing six drawer rails fitted to a side panel"> |
 
 ## Make a guide
 
