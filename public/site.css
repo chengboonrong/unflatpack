@@ -49,7 +49,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.7 -apple-sys
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:52px;padding:0 20px;border:2px solid var(--ink);border-radius:26px;background:var(--ground);color:var(--ink);font:inherit;font-size:17px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .btn-go{background:var(--ink);color:var(--on-ink)}
 .btn:active:not(:disabled){transform:translateY(1px)}
-.btn:disabled{border-color:var(--line);background:var(--ground);color:var(--line);cursor:default}
+.btn:disabled{border-color:var(--line);background:var(--ground);color:var(--sub);opacity:.65;cursor:default}
 .add{margin-top:14px}
 .add:focus-within{outline:2px solid var(--ink);outline-offset:3px}
 .step .btn-go{margin-top:14px}
@@ -59,7 +59,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.7 -apple-sys
 .thumbs li{position:relative;aspect-ratio:3 / 4;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper)}
 .thumbs img{display:block;width:100%;height:100%;object-fit:cover}
 .thumbs .pg{position:absolute;left:6px;bottom:6px;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:var(--ink);color:var(--on-ink);font-size:15px;font-weight:800;line-height:28px;text-align:center}
-.thumbs .x{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:20px;background:var(--ink);color:var(--on-ink);cursor:pointer}
+.thumbs .x{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:var(--ink);color:var(--on-ink);cursor:pointer}
 .thumbs .x .ico{width:18px;height:18px}
 
 .foot{margin:12px 0 0;padding:24px 0 48px;border-top:1px solid var(--line)}
@@ -78,5 +78,8 @@ body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.7 -apple-sys
   .intro h1{font-size:28px}
   .step{grid-template-columns:44px minmax(0,1fr);gap:12px}
   .num{font-size:48px}
+  .pick .field{padding:0 42px 0 14px}
+  .pick input.field{padding-right:14px}
+  .sel .ico{right:14px}
 }
 .thumbs .x:disabled{display:none}

@@ -194,16 +194,19 @@ export function makeGuide(scene) {
       const m0 = POSE[prev.pose] ?? I3;
       const before = insts.map((it) => boxOf({ A: m0, b: [0, 0, 0] }, it.box));
       const c0 = centreOf(before), body = shift(hullBox(before), c0);
+      const liftBox = hullBox([body, ...insts.map((it) => boxOf(then({ A: m0, b: c0 }, localAt(it, 0)), it.box))]);
       const R = mmul(m, transpose(m0)), { axis, angle } = axisAngle(R);
       const h = mul(R, [0, 0, 1]);
       const pivot = [0, 1].map((k) => (h[k] > 1e-6 ? body[k + 3] : h[k] < -1e-6 ? body[k] : (body[k] + body[k + 3]) / 2)).concat(0);
       const arm = sub(c0, pivot);
+      const lowAt = (box, M, sz) => Math.min(...cornersOf(box).map((q) => dot(M[2], sub(q, pivot)))) + pivot[2] + sz;
+      const endDip = Math.min(0, lowAt(liftBox, R, c[2] - dot(R[2], arm) - pivot[2]));
       worldAt = (it, t) => {
         if (t >= TURN) return it.end;
         const u = shareAt(0, TURN, t), Ru = rotation(axis, angle * u);
         const slide = sub(sub(it.end.b, mul(R, arm)), pivot);
-        const low = Math.min(...cornersOf(body).map((q) => dot(Ru[2], sub(q, pivot)))) + pivot[2] + slide[2] * u;
-        return { A: mmul(Ru, m0), b: add(add(mul(Ru, arm), pivot), add(scale(slide, u), [0, 0, Math.max(0, -low)])) };
+        const lift = Math.max(0, -lowAt(body, Ru, slide[2] * u), endDip * u - lowAt(liftBox, Ru, slide[2] * u));
+        return { A: mmul(Ru, m0), b: add(add(mul(Ru, arm), pivot), add(scale(slide, u), [0, 0, lift])) };
       };
     }
 

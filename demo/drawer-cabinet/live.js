@@ -15,10 +15,17 @@ const ctl = Object.fromEntries([...root.querySelectorAll("[data-ctl]")].map((b) 
 const scrub = root.querySelector("[data-scrub]");
 const text = Object.fromEntries([...root.querySelectorAll("[data-text]")].map((e) => [e.dataset.text, e]));
 const partRows = [...document.querySelectorAll("[data-part-row]")];
+const stepsNav = root.querySelector(".cab-steps");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 let n = 1, scene, P, V, fixed = [], lastOrder = "";
-let t = 0, playing = false, visible = true, raf = 0, last = 0;
+let t = 0, playing = false, visible = true, raf = 0, last = 0, fade = 0;
+
+function syncMotion() {
+  stage.setAttribute("aria-label", still.matches ? "组装图。左右方向键换步骤。" : "组装动画。点一下重播这一步，左右方向键换步骤。");
+  stage.toggleAttribute("data-still", still.matches);
+  ctl.replay.disabled = still.matches;
+}
 
 function load(step) {
   n = step;
@@ -73,6 +80,7 @@ function frame(force = false) {
   }
   const p = Math.round((tt / scene.duration) * 1000);
   scrub.value = String(p);
+  scrub.setAttribute("aria-valuetext", `${Math.round(p / 10)}%`);
   scrub.style.setProperty("--p", `${p / 10}%`);
   readout.textContent = scene.counts.map((c) => `${c.label}\u00a0${c.base + c.ids.filter((id) => arrived(id, tt)).length}/${c.total}`).join("\u3000");
 }
@@ -100,10 +108,15 @@ function run() {
 }
 
 function go(step) {
+  if (step === n && !fade) return;
+  n = step;
+  ctl.prev.disabled = n === 1;
+  ctl.next.disabled = n === 12;
   if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" });
   if (still.matches) { load(step); return; }
+  clearTimeout(fade);
   layer.setAttribute("data-fade", "");
-  setTimeout(() => { load(step); layer.removeAttribute("data-fade"); run(); }, 180);
+  fade = setTimeout(() => { fade = 0; load(n); layer.removeAttribute("data-fade"); run(); }, 180);
 }
 function replay() {
   if (still.matches) return;
@@ -120,19 +133,21 @@ scrub.addEventListener("input", () => {
   t = (Number(scrub.value) / 1000) * scene.duration;
   frame();
 });
-root.addEventListener("keydown", (e) => {
-  if (e.target === scrub && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
+addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   const k = e.key;
-  if (k === "ArrowRight" || k === "PageDown") { if (n < 12) go(n + 1); }
-  else if (k === "ArrowLeft" || k === "PageUp") { if (n > 1) go(n - 1); }
-  else if (k === "Home") go(1);
-  else if (k === "End") go(12);
-  else if (k === "r" || k === "R" || (k === " " && e.target === stage)) replay();
+  const onNav = e.target === stage || (e.target instanceof Node && stepsNav.contains(e.target));
+  if (k === "ArrowRight" || (onNav && k === "PageDown")) { if (n < 12) go(n + 1); }
+  else if (k === "ArrowLeft" || (onNav && k === "PageUp")) { if (n > 1) go(n - 1); }
+  else if (onNav && k === "Home") { if (n !== 1) go(1); }
+  else if (onNav && k === "End") { if (n !== 12) go(12); }
+  else if (k === "r" || k === "R" || ((k === " " || k === "Enter") && e.target === stage)) replay();
   else return;
   e.preventDefault();
 });
 new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) run(); }).observe(stage);
-still.addEventListener("change", () => load(n));
+still.addEventListener("change", () => { syncMotion(); load(n); });
 
+syncMotion();
 load(1);
 run();

@@ -14,7 +14,7 @@
       prev: "上一步", next: "下一步", replay: "重播", parts: "零件清单", first: "开始之前", tools: "工具", notes: "关于这份说明",
       step: (n) => `第 ${n} 步`, printed: (p) => `说明书上的第 ${p} 步`, status: (i, n, t) => `第 ${i} 步，共 ${n} 步：${t}`,
       steps: "选择步骤", uses: "这一步用到的零件", figure: "组装动画",
-      stage: "组装动画。点一下重播这一步，左右方向键换步骤。", scrub: "这一步动画的进度",
+      stage: "组装动画。点一下重播这一步，左右方向键换步骤。", stageStill: "组装图。左右方向键换步骤。", scrub: "这一步动画的进度",
       foot: "根据纸质说明书的照片生成，动画的比例为示意。如有出入，以纸质说明书为准。",
       colon: "：", list: "、", gap: "　",
     },
@@ -23,13 +23,13 @@
       prev: "Back", next: "Next", replay: "Replay", parts: "Parts", first: "Before you start", tools: "Tools", notes: "About this guide",
       step: (n) => `Step ${n}`, printed: (p) => `Step ${p} in the manual`, status: (i, n, t) => `Step ${i} of ${n}: ${t}`,
       steps: "Steps", uses: "Parts for this step", figure: "Assembly animation",
-      stage: "Assembly animation. Tap to replay this step; use the arrow keys to change steps.", scrub: "Progress of this step's animation",
+      stage: "Assembly animation. Tap to replay this step; use the arrow keys to change steps.", stageStill: "Assembly diagram. Use the arrow keys to change steps.", scrub: "Progress of this step's animation",
       foot: "Made from photos of the paper manual; the animations are not to scale. If anything differs, follow the paper manual.",
       colon: ": ", list: ", ", gap: " · ",
     },
   };
   const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} };
-  let lang = keep("guide-lang");
+  let lang = keep("guide-lang") || keep("mg-lang");
   if (lang !== "zh" && lang !== "en") lang = /^zh/i.test(navigator.language) ? "zh" : "en";
   const tx = (p) => (p && typeof p === "object" && (p[lang] || p.zh || p.en)) || "";
   const list = (a) => (Array.isArray(a) ? a : []);
@@ -63,7 +63,7 @@
   const dark = matchMedia("(prefers-color-scheme: dark)");
 
   let n = 1, scene, P, V, fixed = [], lastOrder = "";
-  let t = 0, playing = false, visible = true, raf = 0, last = 0;
+  let t = 0, playing = false, visible = true, raf = 0, last = 0, fade = 0;
 
   // A step's qty is a number (0 = not known); a part's is the printed string ("" = not known).
   const qty = (q) => (/^[1-9]\d*$/.test(String(q)) ? `${q}×` : typeof q === "string" ? q : "");
@@ -84,7 +84,9 @@
     ctl.lang.textContent = c.other;
     ctl.lang.lang = lang === "zh" ? "en" : "zh-Hans";
     for (const k of ["prev", "next", "replay"]) ctl[k].querySelector("span").textContent = c[k];
-    stage.setAttribute("aria-label", c.stage);
+    stage.setAttribute("aria-label", still.matches ? c.stageStill : c.stage);
+    stage.toggleAttribute("data-still", still.matches);
+    ctl.replay.disabled = still.matches;
     svg.setAttribute("aria-label", product ? `${product}${c.colon}${c.figure}` : c.figure);
     scrub.setAttribute("aria-label", c.scrub);
     text.steps.setAttribute("aria-label", c.steps);
@@ -102,9 +104,14 @@
 
     const out = [];
     if (S.PARTS.length) {
+      const h = el("h2", "", c.parts);
+      h.id = "cab-parts-title";
       const ul = el("ul");
       for (const [code, name, q] of S.PARTS) { const r = row(code, q, tx(name)); r.dataset.partRow = code; ul.append(r); }
-      out.push(el("h2", "", c.parts), ul);
+      out.push(h, ul);
+      text.list.setAttribute("aria-labelledby", "cab-parts-title");
+    } else {
+      text.list.removeAttribute("aria-labelledby");
     }
     const notes = list(data.notes).map(tx).filter(Boolean);
     if (notes.length) {
@@ -183,6 +190,7 @@
     }
     const p = Math.round((tt / scene.duration) * 1000);
     scrub.value = String(p);
+    scrub.setAttribute("aria-valuetext", `${Math.round(p / 10)}%`);
     scrub.style.setProperty("--p", `${p / 10}%`);
     readout.textContent = scene.counts.map((c) => `${tx(c.label)} ${c.base + c.ids.filter((id) => arrived(id, tt)).length}/${c.total}`).join(T[lang].gap);
   }
@@ -210,10 +218,15 @@
   }
 
   function go(step) {
+    if (step === n && !fade) return;
+    n = step;
+    ctl.prev.disabled = n === 1;
+    ctl.next.disabled = n === N;
     if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" });
     if (still.matches) { load(step); return; }
+    clearTimeout(fade);
     layer.setAttribute("data-fade", "");
-    setTimeout(() => { load(step); layer.removeAttribute("data-fade"); run(); }, 180);
+    fade = setTimeout(() => { fade = 0; load(n); layer.removeAttribute("data-fade"); run(); }, 180);
   }
   function replay() {
     if (still.matches) return;
@@ -223,7 +236,7 @@
   ctl.prev.addEventListener("click", () => n > 1 && go(n - 1));
   ctl.next.addEventListener("click", () => n < N && go(n + 1));
   ctl.replay.addEventListener("click", replay);
-  ctl.lang.addEventListener("click", () => { lang = lang === "zh" ? "en" : "zh"; keep("guide-lang", lang); chrome(); });
+  ctl.lang.addEventListener("click", () => { lang = lang === "zh" ? "en" : "zh"; keep("guide-lang", lang); keep("mg-lang", lang); chrome(); });
   stage.addEventListener("click", replay);
   scrub.addEventListener("input", () => {
     playing = false;
@@ -233,16 +246,17 @@
   addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key;
-    if (k === "ArrowRight" || k === "PageDown") { if (n < N) go(n + 1); }
-    else if (k === "ArrowLeft" || k === "PageUp") { if (n > 1) go(n - 1); }
-    else if (k === "Home") go(1);
-    else if (k === "End") go(N);
-    else if (k === "r" || k === "R" || (k === " " && e.target === stage)) replay();
+    const onNav = e.target === stage || (e.target instanceof Node && text.steps.contains(e.target));
+    if (k === "ArrowRight" || (onNav && k === "PageDown")) { if (n < N) go(n + 1); }
+    else if (k === "ArrowLeft" || (onNav && k === "PageUp")) { if (n > 1) go(n - 1); }
+    else if (onNav && k === "Home") { if (n !== 1) go(1); }
+    else if (onNav && k === "End") { if (n !== N) go(N); }
+    else if (k === "r" || k === "R" || ((k === " " || k === "Enter") && e.target === stage)) replay();
     else return;
     e.preventDefault();
   });
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) run(); }).observe(stage);
-  still.addEventListener("change", () => load(n));
+  still.addEventListener("change", () => { chrome(); load(n); });
   const theme = () => (document.body.dataset.theme = dark.matches ? "dark" : "light");
   dark.addEventListener("change", theme);
 

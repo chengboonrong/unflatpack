@@ -42,7 +42,7 @@ const GUIDE =
   `<span class="cab-num" data-text="num" aria-hidden="true">1</span>${svg}` +
   `<span class="cab-count" data-readout aria-hidden="true">${countText(scene)}</span>` +
   `<span class="cab-sr" role="status" aria-live="polite" data-status></span></div>` +
-  `<input class="cab-scrub" type="range" min="0" max="1000" value="1000" data-scrub aria-label="这一步动画的进度"></div><div class="cab-side">` +
+  `<input class="cab-scrub" type="range" min="0" max="1000" step="20" value="1000" data-scrub aria-label="这一步动画的进度"></div><div class="cab-side">` +
   `<section class="cab-text" aria-labelledby="cab-title">` +
   `<h2 class="cab-title" id="cab-title" data-text="title">${s1.title}</h2>` +
   `<ul class="cab-uses" aria-label="这一步用到的零件" data-text="uses">${usesHtml(s1)}</ul>` +
@@ -64,7 +64,7 @@ const PARTS_HTML =
 function page(theme) {
   const lit = theme === "light" ? "黑色" : "白色";
   const note =
-    `<footer class="cab-note"><p>动画按纸本说明书的 12 步画成，顺序和说明书一致，比例为示意。${lit}描边的是这一步正在装的零件；垫在下面的是工作台，台面上刻着步骤号。</p>` +
+    `<footer class="cab-note"><p>动画按纸质说明书的 12 步画成，顺序和说明书一致，比例为示意。${lit}描边的是这一步正在装的零件；垫在下面的是工作台，台面上刻着步骤号。</p>` +
     `<p>说明书没写明的地方，图里按常见做法画出，并在提示里注明：螺丝 B 和 D 各用在哪里、第 2 步里第二块侧板怎么扣上、胶塞有几个。</p></footer>`;
   const latheSource = readFileSync(join(KIT, "lathe.mjs"), "utf8").replace(/^import .*$/m, "").replace(/^export /gm, "");
   const latheScript = `const G = (() => {${latheSource}\nreturn { viewOf, scaleOf, frameAlong, pointOf, disc, prismOf, circleOf, hullOf, dot3 };})();\n`;
