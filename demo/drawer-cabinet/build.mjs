@@ -42,7 +42,9 @@ const GUIDE =
   `<span class="cab-num" data-text="num" aria-hidden="true">1</span>${svg}` +
   `<span class="cab-count" data-readout aria-hidden="true">${countText(scene)}</span>` +
   `<span class="cab-sr" role="status" aria-live="polite" data-status></span></div>` +
-  `<input class="cab-scrub" type="range" min="0" max="1000" step="20" value="1000" data-scrub aria-label="这一步动画的进度"></div><div class="cab-side">` +
+  `<div class="cab-playback"><input class="cab-scrub" type="range" min="0" max="1000" step="20" value="1000" data-scrub aria-label="这一步动画的进度">` +
+  `<button type="button" class="cab-sound" data-ctl="sound" aria-label="组装音效" title="组装音效" aria-pressed="false" hidden>` +
+  `<svg class="cab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg></button></div></div><div class="cab-side">` +
   `<section class="cab-text" aria-labelledby="cab-title">` +
   `<h2 class="cab-title" id="cab-title" data-text="title">${s1.title}</h2>` +
   `<ul class="cab-uses" aria-label="这一步用到的零件" data-text="uses">${usesHtml(s1)}</ul>` +
@@ -61,6 +63,10 @@ const PARTS_HTML =
   PARTS.map(([code, nm, q]) => `<li data-part-row="${code}"><span class="cab-q">${qty(q)}</span><b>${code}</b><span>${nm}</span></li>`).join("") +
   `</ul><p>说明书的零件清单只有图，没有印数量；上面的数量是从装配图里数出来的。螺丝 B、D 和胶塞 E 的数量图里也看不出，动画里按每个脚轮两颗螺丝、每个拉手两颗螺丝、四个胶塞来画。灰底的是当前这一步用到的零件。</p></section>`;
 
+const clips = Object.fromEntries(["bend", "caster", "glide", "panel", "plug", "rail", "stop", "thread", "tick"].map(name =>
+  [name, readFileSync(join(HERE, "audio", name + ".wav")).toString("base64")]));
+const soundScript = `const cabinetClips = ${JSON.stringify(clips)};\n` + readFileSync(join(HERE, "sound.mjs"), "utf8").replace(/^export /gm, "");
+
 function page(theme) {
   const lit = theme === "light" ? "黑色" : "白色";
   const note =
@@ -74,7 +80,7 @@ function page(theme) {
   const digits = readFileSync(join(HERE, "fonts/noto-sans-bold-digits.woff2")).toString("base64");
   const face = `@font-face{font-family:"Cab Digits";src:url(data:font/woff2;base64,${digits}) format("woff2");font-weight:700 900;unicode-range:U+30-39,U+D7,U+2F}`;
   const body = `<style>${face}${readFileSync(join(HERE, "cabinet.css"), "utf8")}</style><div class="cab">${GUIDE}</div>${PARTS_HTML}${note}`;
-  return k.pageHtml({ title: "六抽屉移动柜 · 组装说明", theme, body, script: kitScript() + latheScript + sceneScript + readFileSync(join(HERE, "live.js"), "utf8"), width: 680 });
+  return k.pageHtml({ title: "六抽屉移动柜 · 组装说明", theme, body, script: kitScript() + latheScript + sceneScript + soundScript + readFileSync(join(HERE, "live.js"), "utf8"), width: 680 });
 }
 
 for (const [theme, name] of [["light", "cabinet.html"], ["dark", "cabinet-dark.html"]]) {

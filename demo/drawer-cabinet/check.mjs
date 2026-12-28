@@ -1,11 +1,26 @@
 // node check.mjs: every step builds, and no two parts' boxes intersect at rest or mid-motion unless a hint orders them.
+import assert from "node:assert/strict";
 import * as K from "../../vendor/anatomy/kit/iso-kit.mjs";
 import * as G from "../../vendor/anatomy/kit/lathe.mjs";
 import { makeScene, projectionOf, place, edgesOf, orderOf } from "./scene.mjs";
+import { cabinetCues } from "./sound.mjs";
 
 let bad = 0;
 for (let n = 1; n <= 12; n++) {
   const sc = makeScene(n, K, G);
+  const cues = cabinetCues(sc);
+  for (const { clip, start, end } of cues) {
+    assert(start >= 0 && start <= sc.duration, `step ${n}: invalid ${clip} onset`);
+    if (end !== undefined) assert(start < end && end <= sc.duration, `step ${n}: invalid ${clip} travel`);
+  }
+  // Consume contacts individually, including the two tabs folding together.
+  const hits = cues.filter(c => !c.end).map(c => c.start);
+  for (const id of sc.counts.flatMap(c => c.ids)) {
+    const arrival = sc.movers[id]?.keys.at(-1)[0] ?? sc.items.find(it => it.id === id).span[1];
+    const index = hits.indexOf(arrival);
+    assert(index >= 0, `step ${n}: missing contact for ${id}`);
+    hits.splice(index, 1);
+  }
   const P = projectionOf(sc, K), V = G.viewOf(P);
   for (const it of sc.items) it.draw(P, V);
   const hinted = (a, b) => [a.after, a.before, b.after, b.before].some((l, i) => l?.includes(i < 2 ? b.id : a.id));

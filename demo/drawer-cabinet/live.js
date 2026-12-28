@@ -17,8 +17,9 @@ const text = Object.fromEntries([...root.querySelectorAll("[data-text]")].map((e
 const partRows = [...document.querySelectorAll("[data-part-row]")];
 const stepsNav = root.querySelector(".cab-steps");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
+const sound = cabinetSound(ctl.sound, cabinetClips, still);
 
-let n = 1, scene, P, V, fixed = [], lastOrder = "";
+let n = 1, scene, cues, P, V, fixed = [], lastOrder = "";
 let t = 0, playing = false, visible = true, raf = 0, last = 0, fade = 0;
 
 function syncMotion() {
@@ -30,6 +31,7 @@ function syncMotion() {
 function load(step) {
   n = step;
   scene = S.makeScene(n, K, G);
+  cues = cabinetCues(scene);
   P = S.projectionOf(scene, K);
   V = G.viewOf(P);
   matG.innerHTML = scene.matSvg(P);
@@ -97,9 +99,11 @@ function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0);
   last = now;
   if (playing) {
+    const from = t;
     t += dt;
     if (t >= scene.duration) { t = scene.duration; playing = false; }
     frame();
+    if (visible && !fade) sound.frame(cues, from, t);
   }
   if (playing && visible) raf = requestAnimationFrame(tick);
 }
@@ -109,6 +113,7 @@ function run() {
 
 function go(step) {
   if (step === n && !fade) return;
+  sound.stop();
   n = step;
   ctl.prev.disabled = n === 1;
   ctl.next.disabled = n === 12;
@@ -120,6 +125,7 @@ function go(step) {
 }
 function replay() {
   if (still.matches) return;
+  sound.stop();
   t = -LEAD; playing = true; run();
 }
 
@@ -129,6 +135,7 @@ ctl.replay.addEventListener("click", replay);
 stepButtons.forEach((b) => b.addEventListener("click", () => go(Number(b.dataset.step))));
 stage.addEventListener("click", replay);
 scrub.addEventListener("input", () => {
+  sound.stop();
   playing = false;
   t = (Number(scrub.value) / 1000) * scene.duration;
   frame();
@@ -145,8 +152,11 @@ addEventListener("keydown", (e) => {
   else return;
   e.preventDefault();
 });
-new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) run(); }).observe(stage);
-still.addEventListener("change", () => { syncMotion(); load(n); });
+new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) run(); else sound.stop(); }).observe(stage);
+addEventListener("blur", sound.stop);
+addEventListener("pagehide", sound.stop);
+document.addEventListener("visibilitychange", () => { if (document.hidden) sound.stop(); });
+still.addEventListener("change", () => { syncMotion(); load(n); run(); });
 
 syncMotion();
 load(1);
