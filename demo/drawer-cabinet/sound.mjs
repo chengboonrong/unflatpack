@@ -1,4 +1,4 @@
-/* global window, document, atob */
+/* global window, document */
 // One contact per counted part (not per mesh). Hinge spans and mover keys
 // are the same ones used for the drawing and its live count.
 export function cabinetCues(scene) {
@@ -91,6 +91,9 @@ export function cabinetSound(button, clips) {
       context ??= new window.AudioContext();
       context.resume().catch(unavailable);
       if (!first) return;
+      context.addEventListener("statechange", () => {
+        if (context.state !== "running") toggle(false);
+      });
       const decoded = Object.entries(clips).map(async ([name, data]) => {
         const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
         return [name, await context.decodeAudioData(bytes.buffer)];
