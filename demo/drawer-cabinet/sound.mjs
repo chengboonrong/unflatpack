@@ -64,8 +64,8 @@ export function cabinetCues(scene) {
   return cues;
 }
 
-export function cabinetSound(button, clips) {
-  let context, buffers, enabled = false;
+export function cabinetSound(button, clips, still) {
+  let context, buffers, pending, enabled = false;
   const voices = new Map();
   function stop() {
     for (const voice of voices.values()) {
@@ -78,33 +78,59 @@ export function cabinetSound(button, clips) {
     voices.clear();
   }
   function toggle(on) {
+    pending = null;
     enabled = on;
+    button.setAttribute("aria-busy", "false");
     button.setAttribute("aria-pressed", String(on));
     if (!on) stop();
   }
+  function syncMotion() {
+    button.disabled = still.matches;
+    if (still.matches) toggle(false);
+  }
+  if (still) {
+    syncMotion();
+    still.addEventListener("change", syncMotion);
+  }
   button.hidden = !window.AudioContext;
-  button.addEventListener("click", () => {
-    toggle(!enabled);
-    if (!enabled) return;
-    try {
-      const first = !context;
-      context ??= new window.AudioContext();
-      context.resume().catch(unavailable);
-      if (!first) return;
-      context.addEventListener("statechange", () => {
-        if (context.state !== "running") toggle(false);
-      });
+
+  function openContext() {
+    const ctx = new window.AudioContext();
+    ctx.addEventListener("statechange", () => {
+      if (ctx !== context) return;
+      if (ctx.state === "closed" || (enabled && ctx.state !== "running")) toggle(false);
+    });
+    if (!buffers) {
       const decoded = Object.entries(clips).map(async ([name, data]) => {
         const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
-        return [name, await context.decodeAudioData(bytes.buffer)];
+        return [name, await ctx.decodeAudioData(bytes.buffer)];
       });
-      Promise.all(decoded).then(entries => { buffers = Object.fromEntries(entries); }).catch(unavailable);
-    } catch { unavailable(); }
-  });
-  function unavailable() {
-    toggle(false);
-    button.hidden = true;
+      Promise.all(decoded).then(entries => {
+        if (ctx === context) buffers = Object.fromEntries(entries);
+      }).catch(() => {
+        if (ctx !== context || ctx.state === "closed") return;
+        toggle(false);
+        button.hidden = true;
+      });
+    }
+    return ctx;
   }
+
+  button.addEventListener("click", async () => {
+    if (enabled || pending) return toggle(false);
+    // A second tap cancels this request, even if resume finishes much later.
+    const request = {};
+    pending = request;
+    button.setAttribute("aria-busy", "true");
+    try {
+      if (!context || context.state === "closed") context = openContext();
+      await context.resume();
+    } catch {
+      if (pending === request) toggle(false);
+      return;
+    }
+    if (pending === request) toggle(context.state === "running");
+  });
 
   // The animation clock can pause or advance more slowly than wall time.
   // Start impacts only on crossing, and rejoin a rub in progress at its offset.

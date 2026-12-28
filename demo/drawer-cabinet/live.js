@@ -17,7 +17,7 @@ const text = Object.fromEntries([...root.querySelectorAll("[data-text]")].map((e
 const partRows = [...document.querySelectorAll("[data-part-row]")];
 const stepsNav = root.querySelector(".cab-steps");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-const sound = cabinetSound(ctl.sound, cabinetClips);
+const sound = cabinetSound(ctl.sound, cabinetClips, still);
 
 let n = 1, scene, cues, P, V, fixed = [], lastOrder = "";
 let t = 0, playing = false, visible = true, raf = 0, last = 0, fade = 0;
@@ -26,7 +26,6 @@ function syncMotion() {
   stage.setAttribute("aria-label", still.matches ? "组装图。左右方向键换步骤。" : "组装动画。点一下重播这一步，左右方向键换步骤。");
   stage.toggleAttribute("data-still", still.matches);
   ctl.replay.disabled = still.matches;
-  ctl.sound.disabled = still.matches;
 }
 
 function load(step) {
@@ -157,7 +156,7 @@ new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visi
 addEventListener("blur", sound.stop);
 addEventListener("pagehide", sound.stop);
 document.addEventListener("visibilitychange", () => { if (document.hidden) sound.stop(); });
-still.addEventListener("change", () => { sound.stop(); syncMotion(); load(n); run(); });
+still.addEventListener("change", () => { syncMotion(); load(n); run(); });
 
 syncMotion();
 load(1);
